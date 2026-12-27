@@ -47,7 +47,7 @@ while IFS= read -r line <&3; do
     *'"id":"wrong"'*) say '{"ok":false,"error":"shows “A”, not “B”"}' ;;
     *'"id":"warns"'*) say '{"ok":true,"warnings":["The audio session is activated on the main thread."]}' ;;
     *'"id":"crash"'*) kill "$(app)"; stopped ;;
-    *'"id":"crash later"'*) (sleep 0.2 && kill "$(app)") & say '{"ok":true}' ;;
+    *'"id":"crash later"'*) say '{"ok":true}'; kill "$(app)" ;;
     *'"id":"hang"'*) stopped ;;
     *'"id":"slow"'*) sleep 6.5; say '{"ok":true}' ;;
     *'"id":"gone"'*) exit 1 ;;
