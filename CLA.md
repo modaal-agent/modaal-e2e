@@ -2,8 +2,8 @@
 
 Version 1.0
 
-This agreement is between you and Modaal.dev, the maintainer of `modaal-e2e` ("we"). It covers each contribution that you send to
-this repository, now and later. You keep the copyright in your contributions.
+This agreement is between you and FabFun (The Netherlands, KvK 92807224), trading as Modaal, the maintainer of `modaal-e2e` ("we"). It
+covers each contribution that you send to this repository, now and later. You keep the copyright in your contributions.
 
 **1. What a contribution is.** Anything that you send to us on purpose for inclusion in this repository, in any form: code, tests,
 documents, pictures. What you mark as "not a contribution" is none.
@@ -28,6 +28,10 @@ contains the work of others, you name the source and its license with it. You te
 **6. No warranty.** You give your contributions as they are, without a warranty of any kind, unless the law asks for one. You need not
 support them. We need not use them.
 
+**7. When the maintainer changes.** We may transfer this agreement to a person or a company that takes over this repository, and you
+agree to that now. The new maintainer gets our rights under it, and has to confirm in writing that it keeps our promises. The transfer
+counts for you once this file names the new maintainer. You need not agree again.
+
 ## How to agree
 
 Write this as a comment in your first pull request, from the account that made it:
@@ -35,4 +39,5 @@ Write this as a comment in your first pull request, from the account that made i
 > I have read CLA.md, version 1.0, and I agree to it for my contributions to modaal-e2e.
 
 If you contribute for a company, somebody who may sign for the company writes the comment and names the company. A maintainer checks for
-the comment before a pull request is merged. A later version of this agreement needs a new comment.
+the comment before a pull request is merged. A later version of this agreement needs a new comment, unless only the maintainer has
+changed.
