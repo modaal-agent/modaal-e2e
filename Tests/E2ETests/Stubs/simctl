@@ -27,7 +27,8 @@ case "$1" in
   launch)
     end
     if [ -f "$root/no-launch" ]; then rm "$root/no-launch"; echo "The request to open \"$4\" failed."; exit 4; fi
-    if [ -f "$root/ends" ]; then true & elif [ -f "$root/events" ]; then osascript -e "delay 600" & else sleep 600 & fi
+    # A process counts as running until its parent has waited for it.
+    if [ -f "$root/ends" ]; then true & wait $!; elif [ -f "$root/events" ]; then osascript -e "delay 600" & else sleep 600 & fi
     echo $! > "$root/app.pid"
     echo "$4: $!"
     echo "the app says hello"

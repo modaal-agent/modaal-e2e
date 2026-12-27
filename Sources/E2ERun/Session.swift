@@ -164,7 +164,8 @@ final class Session {
     let arguments = (launch["arguments"]?.strings ?? []) + ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
     pid = try simulator.launch(app.bundle, arguments, log: log)
     let began = ContinuousClock.now
-    do { try attach() } catch where hasAppEnded { throw Failure(text: "the app ended \(began.passed.short) s after its launch") }
+    do { try attach() } catch where hasAppEnded {}
+    if hasAppEnded { throw Failure(text: "the app ended \(began.passed.short) s after its launch") }
   }
 
   /// `pt_PT` for `pt-BR` in Portugal: iOS takes the first region it finds, so the language's own goes. Its script stays: `zh-Hant_US` for
