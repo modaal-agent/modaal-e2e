@@ -1,0 +1,18 @@
+{
+  "schema": "e2e/1.0",
+  "title": "The app starts in German, dark, with the microphone, and turns with the device",
+  "launch": { "language": "de", "region": "AT", "appearance": "dark", "permissions": { "microphone": "grant" } },
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "expect", "on": { "id": "home.appearance" }, "value": "dark" },
+    { "do": "expect", "on": { "id": "home.language" }, "value": "de" },
+    { "do": "expect", "on": { "id": "home.region" }, "value": "AT" },
+    { "do": "expect", "on": { "id": "home.microphone" }, "value": "granted" },
+    { "do": "screenshot", "name": "Dark" },
+    { "do": "rotate", "to": "landscape" },
+    { "do": "scrollTo", "on": { "id": "home.held" } },
+    { "do": "expect", "on": { "id": "home.held" }, "value": "sideways" },
+    { "do": "rotate", "to": "portrait" },
+    { "do": "expect", "on": { "id": "home.held" }, "value": "upright" }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "e2e/1.0",
+  "values": {
+    "lifetime": "dev.modaal.e2e.sample.lifetime",
+    "monthly": "dev.modaal.e2e.sample.monthly"
+  },
+  "defaults": {
+    "store": { "config": "../Sample.storekit" }
+  }
+}

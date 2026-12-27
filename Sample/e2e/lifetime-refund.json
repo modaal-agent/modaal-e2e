@@ -1,0 +1,24 @@
+{
+  "schema": "e2e/1.0",
+  "title": "Lifetime opens the game, and a refund closes it",
+  "about": "A refund reaches the app while it runs. The game does not stay open until the next launch.",
+  "store": {},
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "none" },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "expect", "on": { "id": "paywall.lifetime" }, "label": "Lifetime, $12.99" },
+    { "do": "screenshot", "name": "Paywall", "screen": "paywall" },
+    { "do": "tap", "on": { "id": "paywall.lifetime" } },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "lifetime" },
+    { "do": "store.expect", "owned": ["${lifetime}"] },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "expect", "on": { "id": "game.ball" } },
+    { "do": "tap", "on": { "label": "Back" } },
+    { "do": "store.refund", "product": "${lifetime}" },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "none" },
+    { "do": "store.expect", "owned": [] },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "expect", "on": { "id": "paywall.title" } }
+  ]
+}

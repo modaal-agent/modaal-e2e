@@ -1,0 +1,47 @@
+#!/bin/bash
+# Copyright (c) 2026 Modaal.dev
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Stands in for `simctl`: one simulator with one app. The files beside it are its state, and each call is a line of `calls`. The app is
+# a `sleep`, whose main thread takes no events, or with the file `events` a script that waits for them.
+root="$(cd "$(dirname "$0")" && pwd)"
+[ "$1" = list ] || echo "simctl $*" >> "$root/calls"
+if [ -f "$root/hangs-$1" ]; then exec sleep 60; fi
+end() {
+  [ -f "$root/app.pid" ] && kill "$(cat "$root/app.pid")" 2> /dev/null
+  rm -f "$root/app.pid"
+}
+case "$1" in
+  list) cat "$root/list.json" ;;
+  get_app_container) if [ -d "$root/installed/$3" ]; then echo "$root/installed/$3"; else exit 2; fi ;;
+  install)
+    mkdir -p "$root/installed"
+    cp -R "$3" "$root/installed/$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$3/Info.plist")"
+    ;;
+  uninstall)
+    rm -rf "$root/installed/$3"
+    # The App Store in the simulator forgets the app a while after `uninstall` has returned.
+    folder="$root/device/Containers/Shared/AppGroup/1/Documents/Persistence/Octane/$3"
+    if [ -d "$folder" ]; then (sleep 0.3 && echo "the store has forgotten the app" >> "$root/calls" && rm -rf "$folder") & fi
+    ;;
+  launch)
+    end
+    if [ -f "$root/no-launch" ]; then rm "$root/no-launch"; echo "The request to open \"$4\" failed."; exit 4; fi
+    if [ -f "$root/ends" ]; then true & elif [ -f "$root/events" ]; then osascript -e "delay 600" & else sleep 600 & fi
+    echo $! > "$root/app.pid"
+    echo "$4: $!"
+    echo "the app says hello"
+    { wait $!; } 2> /dev/null
+    ;;
+  terminate) end ;;
+  spawn) [ -f "$root/app.pid" ] && printf '%s\t0\tUIKitApplication:dev.example.app[1a2b][rb-legacy]\n' "$(cat "$root/app.pid")" ;;
+  openurl)
+    case "$3" in
+      nobody:*) echo "nothing opens $3" >&2; exit 115 ;;
+      crash:*) kill "$(cat "$root/app.pid")" ;;
+      # It starts an app that has ended.
+      *) if [ ! -f "$root/app.pid" ]; then sleep 600 > /dev/null 2>&1 & echo $! > "$root/app.pid"; fi ;;
+    esac
+    ;;
+esac
+exit 0

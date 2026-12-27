@@ -1,0 +1,51 @@
+#!/bin/bash
+# Copyright (c) 2026 Modaal.dev
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Stands in for `xcodebuild`, and for the runner that it starts: it answers each line of the command as the line's verb, or the
+# element's identifier, tells it to.
+root="$(cd "$(dirname "$0")" && pwd)"
+if [ "$1" = build-for-testing ]; then
+  echo "xcodebuild build" >> "$root/calls"
+  if [ -f "$root/hangs-build" ]; then exec sleep 60; fi
+  if [ -f "$root/no-build" ]; then echo "Runner.swift:1:1: error: the stub does not build"; exit 65; fi
+  while [ "$1" != -derivedDataPath ]; do shift; done
+  mkdir -p "$2/Build/Products"
+  cp "$root/Runner.plist" "$2/Build/Products/Runner_iphonesimulator.xctestrun"
+  exit 0
+fi
+
+echo "xcodebuild test" >> "$root/calls"
+value() { /usr/libexec/PlistBuddy -c "Print :Runner:$1" "$plist"; }
+plist="$3"
+exec 3<> "/dev/tcp/127.0.0.1/$(value EnvironmentVariables:E2E_PORT)"
+say() { echo "$1" >&3; }
+app() { cat "$root/app.pid"; }
+# The step ends when the next line, `stop`, comes.
+stopped() { read -r _ <&3; say '{"ok":false,"error":"stopped"}'; say '{"ok":true}'; }
+
+say "{\"token\":\"$(value EnvironmentVariables:E2E_TOKEN)\"}"
+while IFS= read -r line <&3; do
+  echo "runner $line" >> "$root/calls"
+  case "$line" in
+    *'"do":"quit"'*) say '{"ok":true}'; exit 0 ;;
+    *'"do":"attach"'*) say "{\"ok\":true,\"pid\":$(cat "$root/other.pid" 2> /dev/null || app)}" ;;
+    *'"do":"store.start"'*)
+      [ -f "$root/no-store" ] || mkdir -p "$root/device/Containers/Shared/AppGroup/1/Documents/Persistence/Octane/$(value UITargetAppBundleIdentifier)"
+      say '{"ok":true}'
+      ;;
+    *'"do":"store.transactions"'*) say "{\"ok\":true,\"transactions\":$(cat "$root/transactions.json")}" ;;
+    *'"do":"voiceOver"'*) say '{"ok":true,"reads":["Welcome Heading","Play Button"]}' ;;
+    *'"do":"audit"'*) say '{"ok":true,"issues":[{"says":"Contrast nearly passed","more":"A larger font would do.","on":"home.play"}]}' ;;
+    *'"do":"elements"'*) say '{"ok":true,"app":[{"kind":"button","id":"home.play","frame":[0,0,1,1]}],"system":[]}' ;;
+    *'"do":"screenshot"'*) echo "PNG" > "$(sed -E 's/.*"path":"([^"]*)".*/\1/' <<< "$line")"; say '{"ok":true}' ;;
+    *'"id":"wrong"'*) say '{"ok":false,"error":"shows “A”, not “B”"}' ;;
+    *'"id":"warns"'*) say '{"ok":true,"warnings":["The audio session is activated on the main thread."]}' ;;
+    *'"id":"crash"'*) kill "$(app)"; stopped ;;
+    *'"id":"crash later"'*) (sleep 0.2 && kill "$(app)") & say '{"ok":true}' ;;
+    *'"id":"hang"'*) stopped ;;
+    *'"id":"slow"'*) sleep 6.5; say '{"ok":true}' ;;
+    *'"id":"gone"'*) exit 1 ;;
+    *) say '{"ok":true}' ;;
+  esac
+done

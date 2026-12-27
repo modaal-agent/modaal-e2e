@@ -1,0 +1,16 @@
+{
+  "schema": "e2e/1.0",
+  "title": "Ask to Buy: the game opens once a parent approves",
+  "store": {},
+  "steps": [
+    { "do": "store.askToBuy" },
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "tap", "on": { "id": "paywall.lifetime" } },
+    { "do": "expect", "on": { "id": "paywall.waiting" } },
+    { "do": "store.expect", "owned": [], "pending": ["${lifetime}"] },
+    { "do": "screenshot", "name": "Waiting" },
+    { "do": "store.approve", "product": "${lifetime}" },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "lifetime" }
+  ]
+}

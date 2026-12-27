@@ -1,0 +1,18 @@
+{
+  "schema": "e2e/1.0",
+  "title": "The free week ends after the customer stopped the renewal",
+  "store": {},
+  "steps": [
+    { "do": "store.renewEvery", "seconds": 900 },
+    { "do": "store.buy", "product": "${monthly}" },
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "subscribed" },
+    { "do": "store.expect", "owned": ["${monthly}"], "renews": true },
+    { "do": "store.stopRenewal", "product": "${monthly}" },
+    { "do": "store.expect", "renews": false },
+    { "do": "store.expire", "product": "${monthly}" },
+    { "do": "home" },
+    { "do": "return" },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "none" }
+  ]
+}

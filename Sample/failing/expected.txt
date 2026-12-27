@@ -1,0 +1,5 @@
+crash | failed | step 3, Tap home.play: the app ended … s into the step | picture
+crash-in-an-optional-step | failed | step 3, Tap home.play: the app ended … s into the step | picture
+hang | failed | step 3, Tap home.play: the app did not answer for … s | picture | stack
+works-after-the-others | passed
+wrong-text | failed | step 3, home.greeting shows “Hello, Bob”: shows “Hello, Ann”, not “Hello, Bob” | picture | elements

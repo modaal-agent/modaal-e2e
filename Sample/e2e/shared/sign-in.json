@@ -1,0 +1,9 @@
+{
+  "schema": "e2e/1.0",
+  "title": "Sign in as ${name}",
+  "steps": [
+    { "do": "type", "on": { "id": "signin.name" }, "text": "${name}" },
+    { "do": "tap", "on": { "id": "signin.continue" } },
+    { "do": "expect", "on": { "id": "home.greeting" }, "text": "Hello, ${name}" }
+  ]
+}

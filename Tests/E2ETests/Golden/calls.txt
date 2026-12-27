@@ -1,0 +1,46 @@
+xcodebuild build
+xcodebuild test
+runner {"do":"clean"}
+simctl get_app_container 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl uninstall 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl keychain 00000000-0000-0000-0000-00000000E2E1 reset
+simctl install 00000000-0000-0000-0000-00000000E2E1 <copy>/App.app
+simctl privacy 00000000-0000-0000-0000-00000000E2E1 revoke all dev.example.app
+simctl privacy 00000000-0000-0000-0000-00000000E2E1 grant photos dev.example.app
+simctl ui 00000000-0000-0000-0000-00000000E2E1 appearance dark
+runner {"do":"rotate","to":"portrait"}
+runner {"config":"<root>/e2e/App.storekit","do":"store.start"}
+runner {"do":"voiceOver.on"}
+simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl launch --console-pty 00000000-0000-0000-0000-00000000E2E1 dev.example.app -Day 8 -AppleLanguages (de) -AppleLocale de_AT
+runner {"do":"attach"}
+runner {"do":"tap","on":{"id":"home.play"},"timeout":10}
+simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl launch --console-pty 00000000-0000-0000-0000-00000000E2E1 dev.example.app -AppleLanguages (de) -AppleLocale de_AT
+runner {"do":"attach"}
+simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl launch --console-pty 00000000-0000-0000-0000-00000000E2E1 dev.example.app -Day 8 -AppleLanguages (de) -AppleLocale de_AT
+runner {"do":"attach"}
+runner {"do":"clean"}
+simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl get_app_container 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl uninstall 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+the store has forgotten the app
+simctl keychain 00000000-0000-0000-0000-00000000E2E1 reset
+simctl install 00000000-0000-0000-0000-00000000E2E1 <copy>/App.app
+simctl ui 00000000-0000-0000-0000-00000000E2E1 appearance light
+runner {"do":"rotate","to":"portrait"}
+runner {"config":"<root>/e2e/App.storekit","do":"store.start"}
+simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+simctl launch --console-pty 00000000-0000-0000-0000-00000000E2E1 dev.example.app -AppleLanguages (en) -AppleLocale en_US
+runner {"do":"attach"}
+runner {"do":"home","timeout":10}
+runner {"do":"attach"}
+simctl openurl 00000000-0000-0000-0000-00000000E2E1 example://round/3
+runner {"do":"screenshot","name":"A/B","path":"<root>/out/b/04-A-B.png","timeout":10}
+runner {"do":"clean"}
+simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
+runner {"do":"quit"}

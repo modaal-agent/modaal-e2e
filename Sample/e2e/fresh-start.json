@@ -1,0 +1,9 @@
+{
+  "schema": "e2e/1.0",
+  "title": "A test starts with a new installation, and a launch in it keeps the data",
+  "steps": [
+    { "do": "expect", "on": { "id": "signin.starts" }, "value": "1, 1 and 1" },
+    { "do": "launch" },
+    { "do": "expect", "on": { "id": "signin.starts" }, "value": "2, 2 and 2" }
+  ]
+}

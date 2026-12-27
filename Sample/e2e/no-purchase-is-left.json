@@ -1,0 +1,10 @@
+{
+  "schema": "e2e/1.0",
+  "title": "A test starts without the purchases of the test before it",
+  "store": {},
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "none", "stays": 2 },
+    { "do": "store.expect", "owned": [], "pending": [] }
+  ]
+}

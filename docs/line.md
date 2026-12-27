@@ -1,0 +1,61 @@
+# The line between the command and its runner
+
+`e2e` on the Mac reads the tests, installs and launches the app, and watches its process. The runner, a UI test in the
+simulator, touches the app and looks at it. This page is for a change to either of them. Both come from the same version of `e2e`, so
+the line has no version of its own.
+
+`e2e` listens on `127.0.0.1` at a port that the system chooses, and starts the runner with three environment variables:
+
+| | |
+| --- | --- |
+| `E2E_PORT` | the port |
+| `E2E_TOKEN` | a random text, new for each runner |
+| `E2E_APP` | the app's bundle id |
+
+A simulator's programs share the Mac's network, so the runner connects to that port. Each side writes JSON objects, one on each line,
+in UTF-8.
+
+1. The runner says who it is: `{"token": "…", "os": "27.2", "device": "iPhone 17"}`. A connection with another token is closed.
+2. `e2e` sends a step. The runner performs it and answers with one line. Then `e2e` sends the next step.
+3. After `{"do": "quit"}` the runner answers and ends. It also ends when the connection closes.
+
+## An answer
+
+| key | |
+| --- | --- |
+| `ok` | whether the step did what it should |
+| `error` | why not, in words |
+| `warnings` | what XCTest noted about the app meanwhile, such as an audio session that is activated on the main thread |
+
+## The steps
+
+The steps of a test come as the file has them, with their values filled in and a `timeout`. These have more keys, or are not in the
+test files:
+
+| `do` | |
+| --- | --- |
+| `attach` | takes the running app as the one to touch, and makes its window as large as the screen of an iPad. The answer has its `pid`, which `e2e` compares with the process it launched |
+| `rotate` | `to`: `portrait` or `landscape` |
+| `screenshot` | `path`: where the runner writes the PNG file |
+| `elements` | the answer has `app` and `system`: the lists of `elements.json` |
+| `audit` | the answer has `issues` |
+| `voiceOver` | the answer has `reads`: what VoiceOver said. `e2e` compares it with the step |
+| `store.start` | opens the App Store session: `config`, the path of the `.storekit` file, and `dialogs` and `storefront` of the test |
+| `store.transactions` | the answer has `transactions`, each with `product`, `isPurchased`, `isRefunded`, `isPending`, `renews`, `purchased` and `expires`, both in seconds since 1970. `store.expect` is compared by `e2e` |
+| `clean` | closes what a test left open: VoiceOver, the App Store's sheet, its message after a purchase, and the store session. It is the first step of a new runner and comes after each test. An app that ran before the run gets none: only `voiceOver.off`, after a test that turned VoiceOver on |
+| `quit` | ends the runner |
+
+`e2e` itself performs `launch`, `end`, `open`, `pause`, `store.expect` and the comparison of `voiceOver`, and it puts shared steps in
+place of a `use`.
+
+## Ending a step early
+
+XCTest reports neither an app that ended nor one that hangs, so `e2e` watches the app's process and the time: during a step, after
+it, and for half a second after the last one. When a step cannot come to its end, because the app has gone or because somebody
+stopped the run, `e2e` sends `{"do": "stop"}` while the step is still performed. A waiting step looks for the next line ten times
+a second and gives up when there is one. The runner then answers twice: for the step and for `stop`.
+
+A step may take the time it waits and 5 s more. After that `e2e` samples the app for a second. An app whose main thread did not come
+back to its run loop meanwhile hangs: `e2e` keeps the sample as `stack.txt` and ends the app, because XCTest waits up to a minute for a
+busy one. For an app that waits for events the step goes on, for 70 s at the most: on a Mac with much to do everything takes longer. A
+runner that has not answered 90 s after a `stop` is ended, and the next test starts a new one.

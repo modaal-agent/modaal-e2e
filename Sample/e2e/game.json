@@ -1,0 +1,22 @@
+{
+  "schema": "e2e/1.0",
+  "title": "The game, drawn with SpriteKit: a ball with an identifier, and a square without an element",
+  "store": {},
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "store.buy", "product": "${lifetime}" },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "lifetime" },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "tap", "on": { "id": "game.ball" } },
+    { "do": "expect", "on": { "id": "game.ball" }, "value": "red, on the right" },
+    { "do": "tap", "on": { "at": [0.5, 0.8] }, "note": "Tap the square" },
+    { "do": "expect", "on": { "id": "game.ball" }, "value": "blue, on the right" },
+    { "do": "tap", "on": { "id": "game.ball" } },
+    { "do": "expect", "on": { "id": "game.ball" }, "value": "blue, on the left" },
+    { "do": "screenshot", "name": "The game", "on": { "id": "game.ball" }, "screen": "game" },
+    { "do": "pause", "seconds": 1, "note": "Wait 1 s, for the square to turn" },
+    { "do": "screenshot", "name": "The square has turned" },
+    { "do": "voiceOver.on" },
+    { "do": "voiceOver", "reads": ["Back button", "Ball blue, on the left"] }
+  ]
+}

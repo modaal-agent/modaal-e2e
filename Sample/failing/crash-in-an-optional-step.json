@@ -1,0 +1,10 @@
+{
+  "schema": "e2e/1.0",
+  "title": "Fails: the app ends in a step that may fail",
+  "launch": { "arguments": ["-Fault", "crash"] },
+  "steps": [
+    { "do": "type", "on": { "id": "signin.name" }, "text": "Ann" },
+    { "do": "tap", "on": { "id": "signin.continue" } },
+    { "do": "tap", "on": { "id": "home.play" }, "optional": true }
+  ]
+}

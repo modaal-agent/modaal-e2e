@@ -1,0 +1,15 @@
+{
+  "schema": "e2e/1.0",
+  "title": "Ask to Buy: a parent declines, and the App Store has no purchase",
+  "about": "The simulators of iOS 27.0 to 27.3 give the app the product nevertheless, so this test asks the App Store and not the app.",
+  "store": {},
+  "steps": [
+    { "do": "store.askToBuy" },
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "tap", "on": { "id": "paywall.lifetime" } },
+    { "do": "expect", "on": { "id": "paywall.waiting" } },
+    { "do": "store.decline", "product": "${lifetime}" },
+    { "do": "store.expect", "owned": [], "pending": [] }
+  ]
+}

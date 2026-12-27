@@ -1,0 +1,13 @@
+{
+  "schema": "e2e/1.0",
+  "title": "Sign in, and find a row far down the list",
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "screenshot", "name": "Home", "screen": "home" },
+    { "do": "scrollTo", "on": { "id": "home.row.45" } },
+    { "do": "tap", "on": { "id": "home.row.45" } },
+    { "do": "screenshot", "name": "Row 45" },
+    { "do": "scrollTo", "on": { "id": "home.greeting" }, "direction": "down" },
+    { "do": "tap", "on": { "id": "home.greeting" } }
+  ]
+}

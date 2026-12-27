@@ -1,0 +1,1693 @@
+{
+  "$defs" : {
+    "defaults" : {
+      "additionalProperties" : false,
+      "description" : "What the folder's tests have when they do not say it themselves.",
+      "properties" : {
+        "launch" : {
+          "$ref" : "#/$defs/launch",
+          "description" : "For every test."
+        },
+        "store" : {
+          "$ref" : "#/$defs/store",
+          "description" : "For every test that has a `store`."
+        }
+      },
+      "type" : "object"
+    },
+    "element" : {
+      "additionalProperties" : false,
+      "anyOf" : [
+        {
+          "required" : [
+            "id"
+          ]
+        },
+        {
+          "required" : [
+            "label"
+          ]
+        }
+      ],
+      "not" : {
+        "required" : [
+          "id",
+          "label"
+        ]
+      },
+      "properties" : {
+        "id" : {
+          "description" : "The accessibility identifier. It does not follow the language.",
+          "type" : "string"
+        },
+        "in" : {
+          "description" : "`system`: one of the system's messages and sheets. A bundle id: another app.",
+          "type" : "string"
+        },
+        "label" : {
+          "description" : "The accessibility label, for an element without an identifier.",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "launch" : {
+      "additionalProperties" : false,
+      "description" : "How the app starts.",
+      "properties" : {
+        "appearance" : {
+          "anyOf" : [
+            {
+              "enum" : [
+                "light",
+                "dark"
+              ]
+            },
+            {
+              "pattern" : "\\$\\{[^}]+\\}",
+              "type" : "string"
+            }
+          ],
+          "description" : "Left out: `light`."
+        },
+        "arguments" : {
+          "description" : "Launch arguments of the app.",
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "language" : {
+          "description" : "The app's language, such as `de`. Left out: `en`.",
+          "type" : "string"
+        },
+        "orientation" : {
+          "anyOf" : [
+            {
+              "enum" : [
+                "portrait",
+                "landscape"
+              ]
+            },
+            {
+              "pattern" : "\\$\\{[^}]+\\}",
+              "type" : "string"
+            }
+          ],
+          "description" : "How the device is held. Left out: `portrait`, and `landscape` for an app that allows nothing else on the device."
+        },
+        "permissions" : {
+          "additionalProperties" : {
+            "enum" : [
+              "grant",
+              "revoke",
+              "reset"
+            ]
+          },
+          "description" : "Answers to the system's questions, given before the launch: `{\"photos\": \"grant\"}`.",
+          "propertyNames" : {
+            "enum" : [
+              "all",
+              "calendar",
+              "contacts",
+              "contacts-limited",
+              "location",
+              "location-always",
+              "media-library",
+              "microphone",
+              "motion",
+              "photos",
+              "photos-add",
+              "reminders",
+              "siri"
+            ]
+          },
+          "type" : "object"
+        },
+        "region" : {
+          "description" : "The region for prices, dates and numbers, such as `DE`. Left out: `US`, also for a language such as `pt-BR`.",
+          "type" : "string"
+        },
+        "voiceOver" : {
+          "description" : "`true`: VoiceOver is on before the launch. iOS 27 and later.",
+          "type" : "boolean"
+        }
+      },
+      "type" : "object"
+    },
+    "package" : {
+      "additionalProperties" : false,
+      "description" : "A folder of a Swift package that the app is built with.",
+      "properties" : {
+        "folder" : {
+          "description" : "The folder in it. Left out: `e2e`.",
+          "type" : "string"
+        },
+        "package" : {
+          "description" : "The name of the package's repository.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "package"
+      ],
+      "type" : "object"
+    },
+    "place" : {
+      "additionalProperties" : false,
+      "anyOf" : [
+        {
+          "required" : [
+            "id"
+          ]
+        },
+        {
+          "required" : [
+            "label"
+          ]
+        },
+        {
+          "not" : {
+            "required" : [
+              "in"
+            ]
+          },
+          "required" : [
+            "at"
+          ]
+        }
+      ],
+      "not" : {
+        "required" : [
+          "id",
+          "label"
+        ]
+      },
+      "properties" : {
+        "at" : {
+          "description" : "Fractions from the top left, `[0.5, 0.8]`: of the app's window, for a drawing without an element, or of the element beside it. A place of the window fits the devices it was measured on.",
+          "items" : {
+            "type" : "number"
+          },
+          "maxItems" : 2,
+          "minItems" : 2,
+          "type" : "array"
+        },
+        "id" : {
+          "description" : "The accessibility identifier. It does not follow the language.",
+          "type" : "string"
+        },
+        "in" : {
+          "description" : "`system`: one of the system's messages and sheets. A bundle id: another app.",
+          "type" : "string"
+        },
+        "label" : {
+          "description" : "The accessibility label, for an element without an identifier.",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "settings" : {
+      "additionalProperties" : false,
+      "description" : "The folder's settings: a file `settings.json` in the folder of the tests.",
+      "properties" : {
+        "defaults" : {
+          "$ref" : "#/$defs/defaults",
+          "description" : "What the folder's tests have when they do not say it themselves."
+        },
+        "include" : {
+          "description" : "Folders whose tests, shared steps and settings this folder has too.",
+          "items" : {
+            "anyOf" : [
+              {
+                "type" : "string"
+              },
+              {
+                "$ref" : "#/$defs/package"
+              }
+            ]
+          },
+          "type" : "array"
+        },
+        "schema" : {
+          "description" : "`e2e/1.0`.",
+          "pattern" : "^e2e/\\d+\\.\\d+$",
+          "type" : "string"
+        },
+        "values" : {
+          "additionalProperties" : {
+            "type" : "string"
+          },
+          "description" : "Texts that the folder's tests name as `${name}`.",
+          "type" : "object"
+        }
+      },
+      "required" : [
+        "schema"
+      ],
+      "type" : "object"
+    },
+    "shared" : {
+      "additionalProperties" : false,
+      "description" : "Steps that several tests use: a file `shared/<name>.json` in the folder of the tests.",
+      "properties" : {
+        "about" : {
+          "description" : "What the steps are for, and the values they take, for a reader.",
+          "type" : "string"
+        },
+        "schema" : {
+          "description" : "`e2e/1.0`.",
+          "pattern" : "^e2e/\\d+\\.\\d+$",
+          "type" : "string"
+        },
+        "steps" : {
+          "description" : "The steps, in order.",
+          "items" : {
+            "$ref" : "#/$defs/step"
+          },
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "title" : {
+          "description" : "Shown above the steps.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "schema",
+        "title",
+        "steps"
+      ],
+      "type" : "object"
+    },
+    "step" : {
+      "anyOf" : [
+        {
+          "additionalProperties" : false,
+          "description" : "The steps of `shared/<steps>.json`, with the values it asks for.",
+          "properties" : {
+            "do" : {
+              "const" : "use"
+            },
+            "steps" : {
+              "description" : "The name of the shared file.",
+              "type" : "string"
+            },
+            "with" : {
+              "additionalProperties" : {
+                "type" : "string"
+              },
+              "description" : "Texts for the `${name}` of the shared steps.",
+              "type" : "object"
+            }
+          },
+          "required" : [
+            "do",
+            "steps"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Touches an element or a place.",
+          "properties" : {
+            "do" : {
+              "const" : "tap"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "on" : {
+              "$ref" : "#/$defs/place",
+              "description" : "The element, a point of the window, or a point of an element."
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "on"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Touches it twice.",
+          "properties" : {
+            "do" : {
+              "const" : "doubleTap"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "on" : {
+              "$ref" : "#/$defs/place",
+              "description" : "The element, a point of the window, or a point of an element."
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "on"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Holds a finger on it.",
+          "properties" : {
+            "do" : {
+              "const" : "press"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "on" : {
+              "$ref" : "#/$defs/place",
+              "description" : "The element, a point of the window, or a point of an element."
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "seconds" : {
+              "description" : "How long. Left out: 1.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "on"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Taps a field and types into it.",
+          "properties" : {
+            "do" : {
+              "const" : "type"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "on" : {
+              "$ref" : "#/$defs/element",
+              "description" : "The field."
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "text" : {
+              "description" : "The text.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "on",
+            "text"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Taps a field and deletes its text.",
+          "properties" : {
+            "do" : {
+              "const" : "clear"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "on" : {
+              "$ref" : "#/$defs/element",
+              "description" : "The field."
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "on"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Moves a finger across an element, or across the app's window.",
+          "properties" : {
+            "direction" : {
+              "anyOf" : [
+                {
+                  "enum" : [
+                    "up",
+                    "down",
+                    "left",
+                    "right"
+                  ]
+                },
+                {
+                  "pattern" : "\\$\\{[^}]+\\}",
+                  "type" : "string"
+                }
+              ],
+              "description" : "The way the finger goes."
+            },
+            "do" : {
+              "const" : "swipe"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "on" : {
+              "$ref" : "#/$defs/element",
+              "description" : "Left out: the window."
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "direction"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Drags until the element is in the middle of the screen, or as near to it as the list goes.",
+          "properties" : {
+            "direction" : {
+              "anyOf" : [
+                {
+                  "enum" : [
+                    "up",
+                    "down"
+                  ]
+                },
+                {
+                  "pattern" : "\\$\\{[^}]+\\}",
+                  "type" : "string"
+                }
+              ],
+              "description" : "The way the finger goes while the element is not in the list yet: `up` looks below, `down` above. Left out: `up`."
+            },
+            "do" : {
+              "const" : "scrollTo"
+            },
+            "from" : {
+              "$ref" : "#/$defs/place",
+              "description" : "Where the finger goes down, for a list whose rows keep a drag for themselves. Left out: the middle of the window."
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "on" : {
+              "$ref" : "#/$defs/element",
+              "description" : "The element looked for."
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "on"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Drags from one place to another.",
+          "properties" : {
+            "do" : {
+              "const" : "drag"
+            },
+            "hold" : {
+              "description" : "How long the finger rests at the end before it goes up.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "on" : {
+              "$ref" : "#/$defs/place",
+              "description" : "Where the finger goes down. An element without `at`: its middle."
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "to" : {
+              "$ref" : "#/$defs/place",
+              "description" : "Where it goes up."
+            }
+          },
+          "required" : [
+            "do",
+            "on",
+            "to"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Turns the device.",
+          "properties" : {
+            "do" : {
+              "const" : "rotate"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "to" : {
+              "anyOf" : [
+                {
+                  "enum" : [
+                    "portrait",
+                    "landscape"
+                  ]
+                },
+                {
+                  "pattern" : "\\$\\{[^}]+\\}",
+                  "type" : "string"
+                }
+              ],
+              "description" : "How it is held from here on."
+            }
+          },
+          "required" : [
+            "do",
+            "to"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Waits until an element is there and shows what is given, or until an app is in front.",
+          "oneOf" : [
+            {
+              "required" : [
+                "on"
+              ]
+            },
+            {
+              "required" : [
+                "front"
+              ]
+            }
+          ],
+          "properties" : {
+            "do" : {
+              "const" : "expect"
+            },
+            "front" : {
+              "description" : "The bundle id of the app that comes to the front, such as `com.apple.mobilesafari`.",
+              "type" : "string"
+            },
+            "gone" : {
+              "description" : "`true`: waits until the element is gone.",
+              "type" : "boolean"
+            },
+            "label" : {
+              "description" : "Its accessibility label.",
+              "type" : "string"
+            },
+            "matches" : {
+              "description" : "A regular expression that is found in what it shows.",
+              "type" : "string"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "on" : {
+              "$ref" : "#/$defs/element",
+              "description" : "The element. It can lie off the screen, below in a list."
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "stays" : {
+              "description" : "It must then stay so for this long. Needed where it was already so before the step in front.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "text" : {
+              "description" : "What it shows: its value, or its label when it has no value.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "value" : {
+              "description" : "Its accessibility value.",
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Takes a picture of the screen.",
+          "properties" : {
+            "do" : {
+              "const" : "screenshot"
+            },
+            "name" : {
+              "description" : "The picture's name in the results.",
+              "type" : "string"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "on" : {
+              "$ref" : "#/$defs/element",
+              "description" : "The picture is taken once this element stands still."
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "screen" : {
+              "description" : "Your own name of the screen, passed on in the results.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "name"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Runs Apple's accessibility audit on the screen. Its findings go into the results and fail nothing.",
+          "properties" : {
+            "do" : {
+              "const" : "audit"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Goes through the screen as swipes to the right do, and compares what VoiceOver says for each element.",
+          "properties" : {
+            "do" : {
+              "const" : "voiceOver"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "reads" : {
+              "description" : "What it says, in its order: an element's label and its kind, `Close Button`.",
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "reads"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Turns VoiceOver on. `tap` works while it is on, as an ordinary touch.",
+          "properties" : {
+            "do" : {
+              "const" : "voiceOver.on"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Turns VoiceOver off.",
+          "properties" : {
+            "do" : {
+              "const" : "voiceOver.off"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Waits until VoiceOver has said it: where it went after a screen came or changed.",
+          "oneOf" : [
+            {
+              "required" : [
+                "says"
+              ]
+            },
+            {
+              "required" : [
+                "matches"
+              ]
+            }
+          ],
+          "properties" : {
+            "do" : {
+              "const" : "voiceOver.expect"
+            },
+            "matches" : {
+              "description" : "A regular expression that is found in it.",
+              "type" : "string"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "says" : {
+              "description" : "What it said last, in full.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Ends the app and launches it again, with its data.",
+          "properties" : {
+            "arguments" : {
+              "description" : "Left out: the test's.",
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "do" : {
+              "const" : "launch"
+            },
+            "language" : {
+              "description" : "Left out: the test's.",
+              "type" : "string"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "region" : {
+              "description" : "Left out: the test's.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Ends the app.",
+          "properties" : {
+            "do" : {
+              "const" : "end"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Goes to the Home Screen. The app stays in the background.",
+          "properties" : {
+            "do" : {
+              "const" : "home"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Comes back to the app.",
+          "properties" : {
+            "do" : {
+              "const" : "return"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Opens a link, as another app would.",
+          "properties" : {
+            "do" : {
+              "const" : "open"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "url" : {
+              "description" : "The address.",
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "do",
+            "url"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Waits. For a screen that starts to move by itself, where nothing on it tells when.",
+          "properties" : {
+            "do" : {
+              "const" : "pause"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "seconds" : {
+              "description" : "How long.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "seconds"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Buys in the App Store's sheet, and closes the message after it.",
+          "properties" : {
+            "do" : {
+              "const" : "store.confirm"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Closes the App Store's sheet without a purchase.",
+          "properties" : {
+            "do" : {
+              "const" : "store.cancel"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Shows the App Store's sheets from here on, or hides them.",
+          "properties" : {
+            "do" : {
+              "const" : "store.dialogs"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "to" : {
+              "anyOf" : [
+                {
+                  "enum" : [
+                    "on",
+                    "off"
+                  ]
+                },
+                {
+                  "pattern" : "\\$\\{[^}]+\\}",
+                  "type" : "string"
+                }
+              ],
+              "description" : "`off`: a purchase goes through without a sheet. Left out: `on`."
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Buys a product outside the app, as on another device.",
+          "properties" : {
+            "do" : {
+              "const" : "store.buy"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "product" : {
+              "description" : "The product's id.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "product"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Refunds the last purchase of a product.",
+          "properties" : {
+            "do" : {
+              "const" : "store.refund"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "product" : {
+              "description" : "The product's id.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "product"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Turns Ask to Buy on or off: a purchase then waits for a parent's answer.",
+          "properties" : {
+            "do" : {
+              "const" : "store.askToBuy"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "to" : {
+              "anyOf" : [
+                {
+                  "enum" : [
+                    "on",
+                    "off"
+                  ]
+                },
+                {
+                  "pattern" : "\\$\\{[^}]+\\}",
+                  "type" : "string"
+                }
+              ],
+              "description" : "`off`: purchases go through again. Left out: `on`."
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "The parent approves the purchase that waits.",
+          "properties" : {
+            "do" : {
+              "const" : "store.approve"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "product" : {
+              "description" : "The product's id.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "product"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "The parent declines the purchase that waits. On the simulators of iOS 27.0 to 27.3 the app gets the product nevertheless.",
+          "properties" : {
+            "do" : {
+              "const" : "store.decline"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "product" : {
+              "description" : "The product's id.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "product"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "The customer stops the renewal of a subscription.",
+          "properties" : {
+            "do" : {
+              "const" : "store.stopRenewal"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "product" : {
+              "description" : "The product's id.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "product"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Ends a subscription now. The step takes 16 s: StoreKit answers an app from a copy of the purchases that can be 15 s old.",
+          "properties" : {
+            "do" : {
+              "const" : "store.expire"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "product" : {
+              "description" : "The product's id.",
+              "type" : "string"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "product"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "How long a subscription's period lasts from here on.",
+          "properties" : {
+            "do" : {
+              "const" : "store.renewEvery"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "seconds" : {
+              "description" : "How long.",
+              "enum" : [
+                2,
+                10,
+                30,
+                60,
+                300,
+                900
+              ]
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do",
+            "seconds"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "The App Store answers with an error from here on, as without a connection.",
+          "properties" : {
+            "do" : {
+              "const" : "store.fail"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "to" : {
+              "anyOf" : [
+                {
+                  "enum" : [
+                    "on",
+                    "off"
+                  ]
+                },
+                {
+                  "pattern" : "\\$\\{[^}]+\\}",
+                  "type" : "string"
+                }
+              ],
+              "description" : "`off`: it works again. Left out: `on`."
+            },
+            "what" : {
+              "anyOf" : [
+                {
+                  "enum" : [
+                    "loadProducts",
+                    "purchase"
+                  ]
+                },
+                {
+                  "pattern" : "\\$\\{[^}]+\\}",
+                  "type" : "string"
+                }
+              ],
+              "description" : "What fails."
+            }
+          },
+          "required" : [
+            "do",
+            "what"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Waits until the store's purchases are as given. Keys that are left out are not compared.",
+          "properties" : {
+            "do" : {
+              "const" : "store.expect"
+            },
+            "lasts" : {
+              "description" : "The days from a subscription's purchase to its end.",
+              "minimum" : 0,
+              "type" : "number"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "owned" : {
+              "description" : "The products the customer has now, without the refunded and the ended ones. `[]`: none.",
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "pending" : {
+              "description" : "The products that wait for a parent's answer.",
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "renews" : {
+              "description" : "Whether a subscription renews.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "do"
+          ],
+          "type" : "object"
+        }
+      ]
+    },
+    "store" : {
+      "additionalProperties" : false,
+      "description" : "A test with this key, `{}` at least, has an App Store of its own, without the purchases of another test.",
+      "properties" : {
+        "config" : {
+          "description" : "The app's `.storekit` file, seen from the folder of this file. Left out: the one named by `--storekit`.",
+          "type" : "string"
+        },
+        "dialogs" : {
+          "anyOf" : [
+            {
+              "enum" : [
+                "off",
+                "on"
+              ]
+            },
+            {
+              "pattern" : "\\$\\{[^}]+\\}",
+              "type" : "string"
+            }
+          ],
+          "description" : "`off`: a purchase goes through without the App Store's sheet. `on`: the sheet comes, for `store.confirm` or `store.cancel`. Left out: `off`."
+        },
+        "storefront" : {
+          "description" : "The App Store's country, in three letters: `DEU`. Left out: the file's.",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "test" : {
+      "additionalProperties" : false,
+      "description" : "A test: a file `<name>.json` in the folder of the tests.",
+      "properties" : {
+        "about" : {
+          "description" : "What it protects, for a reader.",
+          "type" : "string"
+        },
+        "device" : {
+          "anyOf" : [
+            {
+              "enum" : [
+                "iphone",
+                "ipad"
+              ]
+            },
+            {
+              "pattern" : "\\$\\{[^}]+\\}",
+              "type" : "string"
+            }
+          ],
+          "description" : "The only kind of device the test is for. Left out: it runs on both."
+        },
+        "launch" : {
+          "$ref" : "#/$defs/launch",
+          "description" : "How the app starts."
+        },
+        "schema" : {
+          "description" : "`e2e/1.0`.",
+          "pattern" : "^e2e/\\d+\\.\\d+$",
+          "type" : "string"
+        },
+        "start" : {
+          "anyOf" : [
+            {
+              "enum" : [
+                "fresh",
+                "running"
+              ]
+            },
+            {
+              "pattern" : "\\$\\{[^}]+\\}",
+              "type" : "string"
+            }
+          ],
+          "description" : "`fresh`: the app is installed anew and launched. `running`: the test goes on with the app as it is. Left out: `fresh`."
+        },
+        "steps" : {
+          "description" : "The steps, in order. The first one that fails ends the test.",
+          "items" : {
+            "$ref" : "#/$defs/step"
+          },
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "store" : {
+          "$ref" : "#/$defs/store",
+          "description" : "The test's own App Store."
+        },
+        "target" : {
+          "description" : "The app's target, for a program that builds the app before the run.",
+          "type" : "string"
+        },
+        "title" : {
+          "description" : "What the test shows, in one line.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "schema",
+        "title",
+        "steps"
+      ],
+      "type" : "object"
+    }
+  },
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "anyOf" : [
+    {
+      "$ref" : "#/$defs/test"
+    },
+    {
+      "$ref" : "#/$defs/shared"
+    },
+    {
+      "$ref" : "#/$defs/settings"
+    }
+  ],
+  "description" : "A test, a file of shared steps, or the settings of a folder of tests.",
+  "title" : "e2e/1.0: end-to-end tests of an app"
+}

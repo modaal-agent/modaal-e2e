@@ -1,0 +1,17 @@
+{
+  "schema": "e2e/1.0",
+  "title": "VoiceOver reads the first screen, and goes to the paywall when it comes",
+  "launch": { "voiceOver": true },
+  "store": {},
+  "steps": [
+    {
+      "do": "voiceOver",
+      "reads": ["Welcome Heading", "Name Text field Double-tap to edit.", "Continue dimmed Button", "Starts 1, 1 and 1"]
+    },
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "voiceOver.expect", "matches": "Premium" },
+    { "do": "voiceOver.off" },
+    { "do": "audit" }
+  ]
+}

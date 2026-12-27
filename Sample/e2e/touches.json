@@ -1,0 +1,26 @@
+{
+  "schema": "e2e/1.0",
+  "title": "Every touch",
+  "steps": [
+    { "do": "type", "on": { "id": "signin.name" }, "text": "Ann" },
+    { "do": "clear", "on": { "id": "signin.name" } },
+    { "do": "type", "on": { "id": "signin.name" }, "text": "Bob" },
+    { "do": "expect", "on": { "id": "signin.name" }, "text": "Bob" },
+    { "do": "expect", "on": { "id": "Continue" }, "gone": true, "note": "An identifier is not a label" },
+    { "do": "tap", "on": { "label": "Continue" } },
+    { "do": "expect", "on": { "id": "home.greeting" }, "text": "Hello, Bob" },
+    { "do": "doubleTap", "on": { "id": "home.size" } },
+    { "do": "expect", "on": { "id": "home.size" }, "text": "Large" },
+    { "do": "press", "on": { "id": "home.size", "at": [0.1, 0.5] }, "seconds": 0.5 },
+    { "do": "swipe", "direction": "up" },
+    { "do": "expect", "on": { "id": "home.greeting" }, "gone": true },
+    { "do": "swipe", "direction": "down" },
+    { "do": "expect", "on": { "id": "home.greeting" } },
+    { "do": "drag", "on": { "id": "home.link" }, "to": { "id": "home.greeting" }, "hold": 0.2 },
+    { "do": "expect", "on": { "id": "home.greeting" }, "gone": true, "stays": 1 },
+    { "do": "scrollTo", "on": { "id": "home.play" }, "direction": "down", "from": { "at": [0.5, 0.7] } },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "tap", "on": { "id": "paywall.close" } },
+    { "do": "expect", "on": { "id": "paywall.title" }, "gone": true }
+  ]
+}

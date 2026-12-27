@@ -1,0 +1,186 @@
+// Copyright (c) 2026 Modaal.dev
+// SPDX-License-Identifier: GPL-3.0-only WITH GPL-3.0-linking-exception
+
+import StoreKitTest
+import XCTest
+
+/// Performs the steps that the command on the Mac sends, one JSON line each, and answers each with one line. It names no app
+/// and holds no test. docs/line.md in the repository describes the lines.
+final class Runner: XCTestCase {
+  private var bundle = ""
+  var app = XCUIApplication()
+  let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  var store: SKTestSession?
+  private var line: Line!
+  private var warnings: [String] = []
+  private var issue: String?
+
+  func testSteps() throws {
+    continueAfterFailure = true
+    let environment = ProcessInfo.processInfo.environment
+    line = try Line(port: UInt16(environment["E2E_PORT"] ?? "") ?? 0)
+    bundle = environment["E2E_APP"] ?? ""
+    app = XCUIApplication(bundleIdentifier: bundle)
+    line.write([
+      "token": environment["E2E_TOKEN"] ?? "", "os": UIDevice.current.systemVersion, "device": UIDevice.current.name,
+    ])
+    while let step = line.read() {
+      // XCTest keeps the pictures of a test method until it returns, and this method is the whole run. With a pool per step
+      // the runner stays at 80 MB; without one it grew by 150 MB a minute.
+      line.write(autoreleasepool { answer(Step(step)) })
+      if step["do"] as? String == "quit" { return }
+    }
+  }
+
+  private func answer(_ step: Step) -> [String: Any] {
+    (warnings, issue) = ([], nil)
+    var answer: [String: Any]
+    do {
+      answer = try perform(step)
+      if let issue { throw StepError(issue) }
+      answer["ok"] = true
+    } catch {
+      answer = ["ok": false, "error": (error as? StepError)?.text ?? "\(error)"]
+    }
+    if !warnings.isEmpty { answer["warnings"] = warnings }
+    return answer
+  }
+
+  /// XCTest records here what it finds wrong, and goes on. The command decides what a failed step means, so nothing ends the
+  /// run. A runtime warning of the app comes here too, such as an audio session that is activated on the main thread.
+  override func record(_ issue: XCTIssue) {
+    // What follows the first line, or this mark in it, is a dump of the whole screen.
+    let text = (issue.compactDescription.components(separatedBy: "\n")[0]).components(separatedBy: " Event dispatch snapshot:")[0]
+    if issue.severity == .warning { warnings.append(text) } else { self.issue = text }
+  }
+
+  private func perform(_ step: Step) throws -> [String: Any] {
+    switch step.verb {
+    case "attach", "return": return try attach()
+    case "home":
+      XCUIDevice.shared.press(.home)
+      if try wait(5, { app.state == .runningForeground ? nil : true }) == nil { throw StepError("the app is still in front after 5 s") }
+    case "rotate": try rotate(toLandscape: step.text("to") == "landscape")
+    case "tap", "doubleTap", "press", "type", "clear", "swipe", "drag", "scrollTo": try touch(step)
+    case "expect": try expect(step)
+    case "screenshot": try takePicture(step)
+    case "elements": return ["app": elements(of: app), "system": elements(of: springboard)]
+    case "audit": return ["issues": try audit()]
+    case "clean": clean()
+    case "stop", "quit": break
+    case let verb where verb.hasPrefix("store."): return try perform(store: step)
+    case let verb where verb.hasPrefix("voiceOver"): return try perform(voiceOver: step)
+    default: throw StepError("the runner does not know \(step.verb)")
+    }
+    return [:]
+  }
+
+  /// The app was launched by the command. XCTest that saw an earlier process of the app end holds the app for "not running" until
+  /// it hears of the new one, 50 to 60 ms later, and would launch it a second time, without its arguments and its log.
+  private func attach() throws -> [String: Any] {
+    _ = try wait(5) { app.state == .notRunning ? nil : true }
+    app.activate()
+    try fillScreen()
+    // An XCUIApplication does not tell its process id, its description does. The command compares it with the one it launched.
+    let text = app.debugDescription
+    guard let found = text.range(of: #"pid: \d+"#, options: .regularExpression), let pid = Int(text[found].dropFirst(5)) else { return [:] }
+    return ["pid": pid]
+  }
+
+  /// The controls of the app's window on an iPad. They belong to the system.
+  var controls: XCUIElement { springboard.descendants(matching: .any).with(id: "window-controls:\(bundle)") }
+
+  /// Makes the app's window as large as the iPad's screen. iPadOS opens an app as large as the last one was, so a window that one test
+  /// made smaller would stay so for the next. And a point of a smaller window is touched at another place: XCTest counts it from the
+  /// window's corner and touches it from the screen's (iPadOS 27.2).
+  private func fillScreen() throws {
+    guard UIDevice.current.userInterfaceIdiom == .pad else { return }
+    // SpringBoard's frame does not turn with an app that is held sideways.
+    func sides(_ app: XCUIApplication) -> [CGFloat] { [app.frame.width, app.frame.height].sorted() }
+    guard sides(app) != sides(springboard), controls.exists else { return }
+    print("The app's window is \(sides(app)), the screen \(sides(springboard))")
+    let zoom = springboard.buttons.with(id: "Zoom-button")
+    if !zoom.exists { tap(controls) }
+    guard try wait(2, { zoom.exists ? true : nil }) != nil else { return }
+    tap(zoom)
+    _ = try wait(2) { sides(app) == sides(springboard) ? true : nil }
+  }
+
+  /// Waits until the app has turned with the device. One that does not turn costs 2 s.
+  private func rotate(toLandscape: Bool) throws {
+    XCUIDevice.shared.orientation = toLandscape ? .landscapeLeft : .portrait
+    guard app.state == .runningForeground else { return }
+    _ = try wait(2) { window.frame.width > window.frame.height ? toLandscape ? true : nil : toLandscape ? nil : true }
+    try screenSettled(around: window.frame)
+  }
+
+  /// Closes what a test left open. Each of them spoils the next test: VoiceOver, the App Store's sheet, and its message after a
+  /// purchase, which keeps the purchase from the app until it is closed.
+  private func clean() {
+    turnVoiceOverOff()
+    for button in [springboard.buttons.with(id: "dismiss"), springboard.alerts.buttons.firstMatch] where button.exists { _ = try? close(button) }
+    issue = nil
+    store?.resetToDefaultState()
+    store?.clearTransactions()
+    store = nil
+  }
+
+  // MARK: Time
+
+  /// Looks until `look` gives a value. `nil`: it gave none in time. XCTest's own waiting functions look once a second, the first
+  /// time after a second.
+  func wait<Value>(_ seconds: Double, every pause: Double = 0.05, _ look: () throws -> Value?) throws -> Value? {
+    let end = Date(timeIntervalSinceNow: seconds)
+    while true {
+      if let value = try look() { return value }
+      if Date() > end { return nil }
+      try rest(pause)
+    }
+  }
+
+  /// The command sends its next line, `stop`, while a step still waits, once it knows that the waiting is of no use: the app has
+  /// ended, or the user stops the run.
+  func rest(_ seconds: Double) throws {
+    let end = Date(timeIntervalSinceNow: seconds)
+    repeat {
+      if line.isAsked { throw StepError("stopped") }
+      RunLoop.current.run(until: min(end, Date(timeIntervalSinceNow: 0.1)))
+    } while Date() < end
+  }
+}
+
+struct StepError: Error {
+  let text: String
+  init(_ text: String) { self.text = text }
+}
+
+/// A line of the command. The command has checked it: a key that a verb needs is there.
+struct Step {
+  private let fields: [String: Any]
+  init(_ fields: [String: Any]) { self.fields = fields }
+
+  var verb: String { fields["do"] as? String ?? "" }
+  var timeout: Double { number("timeout") ?? 10 }
+  func text(_ key: String) -> String? { fields[key] as? String }
+  func number(_ key: String) -> Double? { fields[key] as? Double }
+  func flag(_ key: String) -> Bool { fields[key] as? Bool ?? false }
+  func place(_ key: String) -> Place? { (fields[key] as? [String: Any]).map(Place.init) }
+}
+
+/// An element, a point of the app's window, or a point of an element.
+struct Place {
+  let id: String?, label: String?
+  /// "system", or the bundle id of another app.
+  let app: String?
+  /// Fractions of the window, or of the element.
+  let at: CGVector?
+
+  init(_ fields: [String: Any]) {
+    (id, label, app) = (fields["id"] as? String, fields["label"] as? String, fields["in"] as? String)
+    at = (fields["at"] as? [Double]).flatMap { $0.count == 2 ? CGVector(dx: $0[0], dy: $0[1]) : nil }
+  }
+
+  var isElement: Bool { id != nil || label != nil }
+  /// Its point, or its middle.
+  var middle: CGVector { at ?? CGVector(dx: 0.5, dy: 0.5) }
+}

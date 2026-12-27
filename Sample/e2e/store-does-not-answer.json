@@ -1,0 +1,21 @@
+{
+  "schema": "e2e/1.0",
+  "title": "The App Store does not answer, first for the products, then for a purchase",
+  "store": {},
+  "steps": [
+    { "do": "store.fail", "what": "loadProducts" },
+    { "do": "launch" },
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "expect", "on": { "id": "paywall.problem" }, "text": "The App Store does not answer." },
+    { "do": "tap", "on": { "id": "paywall.close" } },
+    { "do": "store.fail", "what": "loadProducts", "to": "off" },
+    { "do": "store.fail", "what": "purchase" },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "tap", "on": { "id": "paywall.lifetime" } },
+    { "do": "expect", "on": { "id": "paywall.problem" }, "text": "The purchase did not go through." },
+    { "do": "store.fail", "what": "purchase", "to": "off" },
+    { "do": "tap", "on": { "id": "paywall.lifetime" } },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "lifetime" }
+  ]
+}

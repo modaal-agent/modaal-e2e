@@ -1,0 +1,22 @@
+{
+  "schema": "e2e/1.0",
+  "title": "A link opens the app, also one that has ended, and the Home Screen and back leave it as it was",
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "home" },
+    { "do": "expect", "front": "com.apple.springboard" },
+    { "do": "open", "url": "e2esample://row/9" },
+    { "do": "tap", "on": { "label": "Open", "in": "system" }, "timeout": 3, "optional": true, "note": "Allow the link, if the system asks" },
+    { "do": "expect", "on": { "id": "home.link" }, "value": "e2esample://row/9" },
+    { "do": "home" },
+    { "do": "return" },
+    { "do": "expect", "on": { "id": "home.background" }, "value": "2" },
+    { "do": "expect", "on": { "id": "home.greeting" }, "text": "Hello, Ann" },
+    { "do": "end" },
+    { "do": "launch" },
+    { "do": "expect", "on": { "id": "signin.starts" }, "value": "2, 2 and 2" },
+    { "do": "end" },
+    { "do": "open", "url": "e2esample://row/9" },
+    { "do": "expect", "on": { "id": "signin.starts" }, "value": "3, 3 and 3" }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "app" : "dev.example.app",
+  "began" : "2026-01-01T00:00:00Z",
+  "command" : "0.0.0",
+  "isStopped" : false,
+  "schema" : "e2e-results/1.0",
+  "seconds" : 0,
+  "simulator" : {
+    "device" : "iphone",
+    "name" : "Stub",
+    "system" : "iOS 27.2",
+    "udid" : "00000000-0000-0000-0000-00000000E2E1"
+  },
+  "tests" : [
+    {
+      "file" : "<root>/e2e/1-passes.json",
+      "id" : "1-passes",
+      "log" : "1-passes/app.log",
+      "seconds" : 0,
+      "state" : "passed",
+      "steps" : [
+        {
+          "file" : "<root>/e2e/shared/look.json",
+          "group" : "Look around",
+          "number" : 1,
+          "pointer" : "/steps/0",
+          "says" : "Tap warns",
+          "seconds" : 0,
+          "state" : "passed",
+          "verb" : "tap",
+          "warnings" : [
+            "The audio session is activated on the main thread."
+          ]
+        },
+        {
+          "file" : "<root>/e2e/shared/look.json",
+          "group" : "Look around",
+          "issues" : [
+            {
+              "more" : "A larger font would do.",
+              "on" : "home.play",
+              "says" : "Contrast nearly passed"
+            }
+          ],
+          "number" : 2,
+          "pointer" : "/steps/1",
+          "says" : "Apple's accessibility audit",
+          "seconds" : 0,
+          "state" : "passed",
+          "verb" : "audit"
+        },
+        {
+          "error" : "shows “A”, not “B”",
+          "file" : "<root>/e2e/1-passes.json",
+          "number" : 3,
+          "pointer" : "/steps/1",
+          "says" : "Tap wrong",
+          "seconds" : 0,
+          "state" : "ignored",
+          "verb" : "tap"
+        },
+        {
+          "file" : "<root>/e2e/1-passes.json",
+          "number" : 4,
+          "picture" : "1-passes/04-Home.png",
+          "pointer" : "/steps/2",
+          "says" : "Picture: Home",
+          "screen" : "home",
+          "seconds" : 0,
+          "state" : "passed",
+          "verb" : "screenshot"
+        }
+      ],
+      "title" : "The test 1-passes"
+    },
+    {
+      "elements" : "2-fails/elements.json",
+      "error" : "step 2, Tap wrong: shows “A”, not “B”",
+      "file" : "<root>/e2e/2-fails.json",
+      "id" : "2-fails",
+      "log" : "2-fails/app.log",
+      "picture" : "2-fails/failed.png",
+      "seconds" : 0,
+      "state" : "failed",
+      "steps" : [
+        {
+          "file" : "<root>/e2e/2-fails.json",
+          "number" : 1,
+          "pointer" : "/steps/0",
+          "says" : "Tap home.play",
+          "seconds" : 0,
+          "state" : "passed",
+          "verb" : "tap"
+        },
+        {
+          "error" : "shows “A”, not “B”",
+          "file" : "<root>/e2e/2-fails.json",
+          "number" : 2,
+          "pointer" : "/steps/1",
+          "says" : "Tap wrong",
+          "seconds" : 0,
+          "state" : "failed",
+          "verb" : "tap"
+        }
+      ],
+      "title" : "The test 2-fails"
+    },
+    {
+      "error" : "3-has-an-error.json /steps/0: needs a `store` in the test: `\"store\": {}`",
+      "file" : "<root>/e2e/3-has-an-error.json",
+      "id" : "3-has-an-error",
+      "seconds" : 0,
+      "state" : "invalid",
+      "steps" : [
+
+      ],
+      "title" : "The test 3-has-an-error"
+    },
+    {
+      "error" : "for iPad only",
+      "file" : "<root>/e2e/4-is-for-the-ipad.json",
+      "id" : "4-is-for-the-ipad",
+      "seconds" : 0,
+      "state" : "skipped",
+      "steps" : [
+
+      ],
+      "title" : "The test 4-is-for-the-ipad"
+    }
+  ],
+  "version" : "1.2 (34)"
+}

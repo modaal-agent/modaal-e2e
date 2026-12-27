@@ -1,0 +1,293 @@
+// Copyright (c) 2026 Modaal.dev
+// SPDX-License-Identifier: GPL-3.0-only
+
+import E2EFormat
+import Foundation
+
+/// The app on its simulator, with the runner: it performs a test's steps, one after the other.
+final class Session {
+  /// A step, or the start of a test, that did not do what it should.
+  struct Failure: Error { let text: String }
+
+  let simulator: Simulator
+  private let app: App
+  /// The app was there before the run: it is neither installed nor launched nor ended.
+  private let isAttached: Bool
+  private let isStopped: () -> Bool
+  private let startRunner: () throws -> Runner
+  private var runner: Runner?
+
+  private var test: Test?
+  private var folder = URL(filePath: "/")
+  private var log: Int32 = -1
+  private var pid: pid_t?
+  private var isVoiceOverOn = false
+  private var appearance: String?
+  /// Where an app that hung was, for the test's results.
+  private(set) var stack: String?
+
+  init(_ app: App, on simulator: Simulator, isAttached: Bool, isStopped: @escaping () -> Bool, startRunner: @escaping () throws -> Runner) {
+    (self.app, self.simulator, self.isAttached) = (app, simulator, isAttached)
+    (self.isStopped, self.startRunner) = (isStopped, startRunner)
+  }
+
+  // MARK: A test
+
+  /// Starts the runner, unless it waits for steps already. A run that was killed can have left VoiceOver on, or a sheet open.
+  func start() throws {
+    guard runner == nil else { return }
+    runner = try startRunner()
+    if !isAttached { _ = try? runner?.ask(["do": "clean"], limit: 30) }
+  }
+
+  /// Brings the app to the test's first step. The order matters: an app asks the App Store for its products as it starts, so the
+  /// store session is there before the launch, and the simulator has forgotten the app before the session starts.
+  func begin(_ test: Test, folder: URL) throws {
+    (self.test, self.folder, stack, isVoiceOverOn) = (test, folder, nil, false)
+    log = open(folder.appending(path: "app.log").path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0o644)
+    try start()
+    guard test.isFresh, !isAttached else { return try attach() }
+
+    let store: [String: JSON]? = test.store.map { store in
+      store.merging(["do": "store.start", "config": .string(test.storekit?.path ?? "")]) { $1 }
+    }
+    if let store, simulator.container(app.bundle) != nil, simulator.storeFolder(app.bundle) == nil {
+      _ = try ask(.object(store), limit: 30)  // `install` watches the app's folder go, so there has to be one.
+    }
+    try simulator.install(app)
+    // In the order of their names `all` comes first, so the others count beside it.
+    for (service, answer) in (test.launch["permissions"]?.object ?? [:]).sorted(by: { $0.key < $1.key }) {
+      try simulator.answer(service, answer.string ?? "", for: app.bundle)
+    }
+    let look = test.launch["appearance"]?.string ?? "light"
+    if look != appearance { try simulator.look(look) }
+    appearance = look
+    let orientation = test.launch["orientation"]?.string ?? app.orientation(on: simulator.device)
+    _ = try ask(["do": "rotate", "to": .string(orientation)], limit: 30)
+    if let store {
+      _ = try ask(.object(store), limit: 30)
+      if simulator.storeFolder(app.bundle) == nil {
+        throw Failure(text: "StoreKit testing does not work on the \(simulator.system) simulator. Install a newer iOS simulator in Xcode")
+      }
+    }
+    if test.launch["voiceOver"]?.bool == true { try turnVoiceOver(on: true) }
+    try launch(test.launch)
+  }
+
+  /// Leaves nothing open that the next test would find. `failed` also keeps what the screen showed.
+  func end(failed: Bool) -> (picture: String?, elements: String?) {
+    defer {
+      if log >= 0 { close(log) }
+      (log, pid) = (-1, nil)
+    }
+    var picture: String?, elements: String?
+    if failed, !isStopped(), let runner {
+      if let found = try? runner.ask(["do": "elements"], limit: 60, isLast: true), found["ok"] == true {
+        let screen: JSON = ["app": found["app"] ?? [], "system": found["system"] ?? []]
+        elements = "elements.json"
+        try? screen.text(indented: true).write(to: folder.appending(path: "elements.json"), atomically: true, encoding: .utf8)
+      }
+      let taken = try? runner.ask(["do": "screenshot", "path": .string(folder.appending(path: "failed.png").path)], limit: 30, isLast: true)
+      if taken?["ok"] == true { picture = "failed.png" }
+    }
+    // An app that ran before the run keeps its screen, and what the system shows over it.
+    if !isAttached || isVoiceOverOn {
+      do { _ = try runner?.ask(["do": isAttached ? "voiceOver.off" : "clean"], limit: 30, isLast: true) } catch { leaveRunner() }
+    }
+    if !isAttached { simulator.end(app.bundle) }
+    return (picture, elements)
+  }
+
+  func quit() {
+    runner?.quit()
+    runner = nil
+  }
+
+  /// The next test starts another one.
+  private func leaveRunner() {
+    runner?.abandon()
+    runner = nil
+  }
+
+  // MARK: Steps
+
+  /// Whether the app has ended by itself, not by the step `end`.
+  var hasAppEnded: Bool { pid.map { !Program.isAlive($0) } ?? false }
+
+  /// Performs a step and adds to its result. Throws a `Failure` when the step failed.
+  func perform(_ step: Step, _ result: inout Results.Step) throws {
+    // A touch outside the app can have started it again after the step `end`.
+    if pid == nil, step.isInApp { try findApp(0) }
+    switch step.verb.name {
+    case "launch": try launch((test?.launch ?? [:]).merging(step.fields) { $1 })
+    case "end":
+      simulator.end(app.bundle)
+      pid = nil
+    case "open":
+      try simulator.open(step.fields["url"]?.string ?? "")
+      // An app that had ended runs 0.45 s after its link was opened (iOS 27.2). The system can also ask first whether it may.
+      if pid == nil { try findApp(2) }
+    case "pause": try pause(step.fields["seconds"]?.number ?? 0)
+    case "return": try attach()
+    case "voiceOver.on": try turnVoiceOver(on: true)
+    case "voiceOver.off": try turnVoiceOver(on: false)
+    case "voiceOver":
+      let reads = try ask(message(step), limit: step.timeout, app: pid)["reads"] ?? []
+      if reads != step.fields["reads"] { throw Failure(text: "VoiceOver reads \(reads.text())") }
+    case "store.expect": try compareStore(step)
+    case "screenshot":
+      let name = (step.fields["name"]?.string ?? "").replacing(/[\/:]/, with: "-")
+      let file = String(format: "%02d", result.number) + "-\(name).png"
+      try send(step, ["path": .string(folder.appending(path: file).path)], &result)
+      (result.picture, result.screen) = (file, step.fields["screen"]?.string)
+    default: try send(step, [:], &result)
+    }
+  }
+
+  private func message(_ step: Step) -> JSON { .object(step.fields.merging(["timeout": .number(step.timeout)]) { $1 }) }
+
+  private func send(_ step: Step, _ more: [String: JSON], _ result: inout Results.Step) throws {
+    // A step may take the time it waits, its own seconds, and 5 s more. After a touch that VoiceOver took, XCTest waits 5 to 6 s.
+    let own = ["stays", "seconds", "hold"].compactMap { step.fields[$0]?.number }.reduce(0, +)
+    let typed = Double(step.fields["text"]?.string?.count ?? 0) / 10
+    let needsApp = !["home", "store.buy"].contains(step.verb.name)
+    let answer = try reply(
+      .object((message(step).object ?? [:]).merging(more) { $1 }), limit: step.timeout + own + typed + (isVoiceOverOn ? 15 : 5), app: needsApp ? pid : nil)
+    result.warnings = answer["warnings"]?.strings
+    result.issues = answer["issues"]?.array?.map {
+      Results.Step.Issue(says: $0["says"]?.string ?? "", more: $0["more"]?.string ?? "", on: $0["on"]?.string ?? "")
+    }
+    if answer["ok"] != true { throw Failure(text: answer["error"]?.string ?? "the runner did not say why") }
+  }
+
+  private func launch(_ launch: [String: JSON]) throws {
+    // Always named, so that a price or a date reads the same on every Mac: a new simulator takes the Mac's own region.
+    let language = launch["language"]?.string ?? "en", locale = Session.locale(language, in: launch["region"]?.string ?? "US")
+    let arguments = (launch["arguments"]?.strings ?? []) + ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+    pid = try simulator.launch(app.bundle, arguments, log: log)
+    let began = ContinuousClock.now
+    do { try attach() } catch where hasAppEnded { throw Failure(text: "the app ended \(began.passed.short) s after its launch") }
+  }
+
+  /// `pt_PT` for `pt-BR` in Portugal: iOS takes the first region it finds, so the language's own goes. Its script stays: `zh-Hant_US` for
+  /// `zh-TW` in the United States.
+  static func locale(_ language: String, in region: String) -> String {
+    let given = Locale.Language(identifier: language), code = given.languageCode?.identifier ?? language
+    let own = Locale.Language.Components(identifier: language).script, usual = Locale.Language(identifier: code).script
+    let script = own ?? (given.script == usual ? nil : given.script)
+    return "\(code)\(script.map { "-\($0.identifier)" } ?? "")_\(region)"
+  }
+
+  /// Takes the app if it runs, or comes to run in these seconds.
+  private func findApp(_ seconds: Double) throws {
+    let began = ContinuousClock.now
+    repeat {
+      pid = simulator.process(of: app.bundle)
+      if pid != nil { return try attach() }
+      usleep(100_000)
+    } while began.passed < seconds && !isStopped()
+  }
+
+  private func attach() throws {
+    if pid == nil { pid = simulator.process(of: app.bundle) }
+    guard let pid else { throw Failure(text: "the app does not run") }
+    let seen = try ask(["do": "attach"], limit: 60, app: pid)["pid"]?.number
+    if let seen, pid_t(seen) != pid { throw Failure(text: "XCTest launched the app again: its process is \(seen.plain), and simctl's was \(pid)") }
+  }
+
+  private func turnVoiceOver(on: Bool) throws {
+    _ = try ask(["do": on ? "voiceOver.on" : "voiceOver.off"], limit: 30)
+    isVoiceOverOn = on
+  }
+
+  private func pause(_ seconds: Double) throws {
+    let began = ContinuousClock.now
+    while began.passed < seconds {
+      if isStopped() { throw Failure(text: "stopped") }
+      if let pid, !Program.isAlive(pid) { throw Failure(text: "the app ended \(began.passed.short) s into the step") }
+      usleep(20_000)
+    }
+  }
+
+  /// Compares the store's purchases with the step until they agree or its time is over.
+  private func compareStore(_ step: Step) throws {
+    let began = ContinuousClock.now
+    while true {
+      let rows = try ask(["do": "store.transactions"], limit: 30)["transactions"]?.array ?? []
+      guard let wrong = Purchases(rows, at: Date()).difference(from: step.fields) else { return }
+      if began.passed > step.timeout { throw Failure(text: wrong) }
+      usleep(250_000)
+    }
+  }
+
+  // MARK: The runner
+
+  /// The runner's answer, whether the step passed or not.
+  private func reply(_ message: JSON, limit: Double, app: pid_t?) throws -> JSON {
+    guard let runner else { throw Failure(text: "the runner has gone") }
+    if let app, !Program.isAlive(app) { throw Failure(text: "the app had ended before the step") }
+    do {
+      return try runner.ask(message, limit: limit, app: app) { app == nil || isAppStuck() }
+    } catch let gone as Runner.Gone {
+      leaveRunner()
+      throw Failure(text: gone.text)
+    }
+  }
+
+  private func ask(_ message: JSON, limit: Double, app: pid_t? = nil) throws -> JSON {
+    let answer = try reply(message, limit: limit, app: app)
+    if answer["ok"] != true { throw Failure(text: answer["error"]?.string ?? "the runner did not say why") }
+    return answer
+  }
+
+  /// Whether the app's main thread is stuck. If so, keeps where each of its threads is, and ends the app, which frees the runner.
+  private func isAppStuck() -> Bool {
+    guard let pid else { return false }
+    let file = folder.appending(path: "stack.txt")
+    _ = try? Program.call("/usr/bin/sample", [String(pid), "1", "-file", file.path])
+    let text = try? String(contentsOf: file, encoding: .utf8)
+    if let text, Session.waitsForEvents(text) {
+      try? FileManager.default.removeItem(at: file)
+      return false
+    }
+    if text != nil { stack = "stack.txt" }
+    simulator.end(app.bundle)
+    return true
+  }
+
+  /// Whether the main thread came back to its run loop in the second that `sample` looked at. It is the first thread of the text.
+  static func waitsForEvents(_ sample: String) -> Bool {
+    guard let graph = sample.range(of: "Call graph:\n") else { return false }
+    let main = sample[graph.upperBound...].split(separator: /\n\n|\n    \d+ Thread_/, maxSplits: 1).first
+    return main?.contains("__CFRunLoopServiceMachPort") == true
+  }
+}
+
+/// The store's purchases at one moment.
+struct Purchases {
+  let owned, pending: [String]
+  let renews: Bool
+  /// Days from a subscription's purchase to its end.
+  let lasts: Double
+
+  init(_ rows: [JSON], at now: Date) {
+    let good = rows.filter {
+      $0["isPurchased"] == true && $0["isRefunded"] == false && ($0["expires"]?.number ?? .infinity) > now.timeIntervalSince1970
+    }
+    func products(_ rows: [JSON]) -> [String] { Set(rows.compactMap { $0["product"]?.string }).sorted() }
+    (owned, pending) = (products(good), products(rows.filter { $0["isPending"] == true }))
+    renews = good.contains { $0["renews"] == true }
+    lasts = good.compactMap { row in row["expires"]?.number.map { ($0 - (row["purchased"]?.number ?? 0)) / 86400 } }.max() ?? 0
+  }
+
+  /// In words, or `nil` when all is as the step says.
+  func difference(from step: [String: JSON]) -> String? {
+    func list(_ products: [String]) -> String { products.isEmpty ? "none" : products.joined(separator: ", ") }
+    var wrong: [String] = []
+    if let wanted = step["owned"]?.strings, wanted.sorted() != owned { wrong.append("owned: \(list(owned))") }
+    if let wanted = step["pending"]?.strings, wanted.sorted() != pending { wrong.append("waiting: \(list(pending))") }
+    if let wanted = step["renews"]?.bool, wanted != renews { wrong.append(renews ? "renews" : "does not renew") }
+    if let wanted = step["lasts"]?.number, abs(wanted - lasts) > 0.01 { wrong.append("lasts \(((lasts * 100).rounded() / 100).plain) days") }
+    return wrong.isEmpty ? nil : "the store has " + wrong.joined(separator: ", ")
+  }
+}

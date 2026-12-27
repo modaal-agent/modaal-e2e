@@ -1,0 +1,22 @@
+{
+  "schema": "e2e/1.0",
+  "title": "Buy with the App Store's own sheet, after closing it once, and then without the sheet",
+  "store": { "dialogs": "on" },
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "tap", "on": { "id": "paywall.monthly" } },
+    { "do": "screenshot", "name": "The App Store's sheet", "on": { "id": "payment-sheet", "in": "system" } },
+    { "do": "store.cancel" },
+    { "do": "store.expect", "owned": [] },
+    { "do": "tap", "on": { "id": "paywall.monthly" } },
+    { "do": "store.confirm" },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "subscribed" },
+    { "do": "store.refund", "product": "${monthly}" },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "none" },
+    { "do": "store.dialogs", "to": "off" },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "tap", "on": { "id": "paywall.lifetime" } },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "lifetime" }
+  ]
+}

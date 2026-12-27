@@ -1,0 +1,7 @@
+{
+  "schema": "e2e/1.0",
+  "title": "Passes: the runner goes on after the tests before it",
+  "steps": [
+    { "do": "expect", "on": { "id": "signin.starts" }, "value": "1, 1 and 1" }
+  ]
+}
