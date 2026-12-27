@@ -131,9 +131,7 @@ final class Session {
     case "return": try attach()
     case "voiceOver.on": try turnVoiceOver(on: true)
     case "voiceOver.off": try turnVoiceOver(on: false)
-    case "voiceOver":
-      let reads = try ask(message(step), limit: step.timeout, app: pid)["reads"] ?? []
-      if reads != step.fields["reads"] { throw Failure(text: "VoiceOver reads \(reads.text())") }
+    case "voiceOver": try compareVoiceOver(step)
     case "store.expect": try compareStore(step)
     case "screenshot":
       let name = (step.fields["name"]?.string ?? "").replacing(/[\/:]/, with: "-")
@@ -207,6 +205,17 @@ final class Session {
       if let pid, !Program.isAlive(pid) { throw Failure(text: "the app ended \(began.passed.short) s into the step") }
       usleep(20_000)
     }
+  }
+
+  /// VoiceOver's announcements can come between the elements, and nothing marks them: on a busy Mac "Keyboard visible" stood after the
+  /// last element (iOS 27.2). A second reading does not have them.
+  private func compareVoiceOver(_ step: Step) throws {
+    var reads: JSON = []
+    for _ in 1...2 {
+      reads = try ask(message(step), limit: step.timeout, app: pid)["reads"] ?? []
+      if reads == step.fields["reads"] { return }
+    }
+    throw Failure(text: "VoiceOver reads \(reads.text())")
   }
 
   /// Compares the store's purchases with the step until they agree or its time is over.

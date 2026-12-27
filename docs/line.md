@@ -39,7 +39,7 @@ test files:
 | `screenshot` | `path`: where the runner writes the PNG file |
 | `elements` | the answer has `app` and `system`: the lists of `elements.json` |
 | `audit` | the answer has `issues` |
-| `voiceOver` | the answer has `reads`: what VoiceOver said. `e2e` compares it with the step |
+| `voiceOver` | the answer has `reads`: what VoiceOver said. `e2e` compares it with the step, and asks once more when they differ |
 | `store.start` | opens the App Store session: `config`, the path of the `.storekit` file, and `dialogs` and `storefront` of the test |
 | `store.transactions` | the answer has `transactions`, each with `product`, `isPurchased`, `isRefunded`, `isPending`, `renews`, `purchased` and `expires`, both in seconds since 1970. `store.expect` is compared by `e2e` |
 | `clean` | closes what a test left open: VoiceOver, the App Store's sheet, its message after a purchase, and the store session. It is the first step of a new runner and comes after each test. An app that ran before the run gets none: only `voiceOver.off`, after a test that turned VoiceOver on |

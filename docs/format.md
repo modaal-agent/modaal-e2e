@@ -256,7 +256,8 @@ test. While it is on, `tap` and `type` go on working; the app gets an ordinary t
 { "do": "voiceOver.expect", "says": "Premium Heading" }
 ```
 
-On an iPad an app can have a window. The window's own controls are left out, so a list is the same on an iPhone and an iPad.
+On an iPad an app can have a window. The window's own controls are left out, so a list is the same on an iPhone and an iPad. The
+system's announcements, such as "Keyboard visible", can come between the elements, so a list that differs is read a second time.
 
 `audit` runs Apple's accessibility audit on the screen. Its findings are in the results and fail nothing.
 

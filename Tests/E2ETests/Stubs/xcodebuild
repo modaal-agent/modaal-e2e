@@ -35,7 +35,12 @@ while IFS= read -r line <&3; do
       say '{"ok":true}'
       ;;
     *'"do":"store.transactions"'*) say "{\"ok\":true,\"transactions\":$(cat "$root/transactions.json")}" ;;
-    *'"do":"voiceOver"'*) say '{"ok":true,"reads":["Welcome Heading","Play Button"]}' ;;
+    *'"do":"voiceOver"'*)
+      # An announcement stands among the elements of the first reading.
+      if [ -f "$root/has-read" ]; then late=""; else late=',"Keyboard visible"'; fi
+      touch "$root/has-read"
+      say "{\"ok\":true,\"reads\":[\"Welcome Heading\",\"Play Button\"$late]}"
+      ;;
     *'"do":"audit"'*) say '{"ok":true,"issues":[{"says":"Contrast nearly passed","more":"A larger font would do.","on":"home.play"}]}' ;;
     *'"do":"elements"'*) say '{"ok":true,"app":[{"kind":"button","id":"home.play","frame":[0,0,1,1]}],"system":[]}' ;;
     *'"do":"screenshot"'*) echo "PNG" > "$(sed -E 's/.*"path":"([^"]*)".*/\1/' <<< "$line")"; say '{"ok":true}' ;;

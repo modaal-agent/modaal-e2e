@@ -198,6 +198,16 @@ import Testing
     #expect(test.steps.first?.error == says)
   }
 
+  /// The runner reads the screen once more when the list differs.
+  @Test func anAnnouncementAmongTheElementsDoesNotCount() throws {
+    let stage = try Stage()
+    defer { stage.remove() }
+    let step: JSON = ["do": "voiceOver", "reads": ["Welcome Heading", "Play Button"]]
+    try stage.test("1", [step, step])
+    #expect(try stage.perform().results.hasPassed)
+    #expect(stage.calls.filter { $0.contains("reads") }.count == 3)
+  }
+
   @Test func aStepAfterTheAppsEndNamesIt() throws {
     let stage = try Stage()
     defer { stage.remove() }
