@@ -94,12 +94,13 @@ that failed there are also the screen at that moment and a list of its elements.
 
 ## On CI
 
-GitHub's `xcode-27` runner has what `e2e` needs. The steps after the checkout:
+GitHub's `xcode-27` runner has Xcode 27 and simulators with iOS 27. No version of `e2e` is released yet, so these steps, after the
+checkout, take the newest state of `main`:
 
 ```yaml
 - name: e2e
   run: |
-    git clone --depth 1 --branch 0.1.0 https://github.com/modaal-agent/modaal-e2e.git "$RUNNER_TEMP/modaal-e2e"
+    git clone --depth 1 https://github.com/modaal-agent/modaal-e2e.git "$RUNNER_TEMP/modaal-e2e"
     swift build -c release --package-path "$RUNNER_TEMP/modaal-e2e"
     echo "$RUNNER_TEMP/modaal-e2e/.build/release" >> "$GITHUB_PATH"
 - name: Simulator
