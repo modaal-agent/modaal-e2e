@@ -16,22 +16,31 @@ import SwiftUI
 }
 
 struct SignIn: View {
+  enum Screen { case home, game }
+
   @State private var name = ""
-  @State private var isSignedIn = false
+  /// The screens over this one. With `navigationDestination(isPresented:)` here and in `Home`, SwiftUI set `Home` again without an end
+  /// when it first came, on a simulator that had just started (iOS 27.2).
+  @State private var screens: [Screen] = []
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $screens) {
       Form {
         TextField("Name", text: $name).accessibilityIdentifier("signin.name")
         Button("Continue") {
           print("signed in as \(name)")
-          isSignedIn = true
+          screens = [.home]
         }
         .disabled(name.isEmpty).accessibilityIdentifier("signin.continue")
         Fact("Starts", Starts.count, id: "signin.starts")
       }
       .navigationTitle("Welcome")
-      .navigationDestination(isPresented: $isSignedIn) { Home(name: name) }
+      .navigationDestination(for: Screen.self) { screen in
+        switch screen {
+        case .home: Home(name: name) { screens.append(.game) }
+        case .game: Game()
+        }
+      }
     }
   }
 }

@@ -6,11 +6,11 @@ import SwiftUI
 
 struct Home: View {
   let name: String
+  let openGame: () -> Void
   @EnvironmentObject private var premium: Premium
   @Environment(\.colorScheme) private var scheme
   @Environment(\.scenePhase) private var phase
   @State private var isLarge = false
-  @State private var isPlaying = false
   @State private var isPaywallOpen = false
   @State private var link = "none"
   @State private var timesInBackground = 0
@@ -41,7 +41,6 @@ struct Home: View {
     }
     .onOpenURL { link = $0.absoluteString }
     .onChange(of: phase) { _, now in if now == .background { timesInBackground += 1 } }
-    .navigationDestination(isPresented: $isPlaying) { Game() }
     .sheet(isPresented: $isPaywallOpen) { Paywall(isOpen: $isPaywallOpen) }
   }
 
@@ -52,7 +51,7 @@ struct Home: View {
     case "hang": Thread.sleep(forTimeInterval: 600)
     default: break
     }
-    if premium.access == .none { isPaywallOpen = true } else { isPlaying = true }
+    if premium.access == .none { isPaywallOpen = true } else { openGame() }
   }
 
   private var microphone: String {
