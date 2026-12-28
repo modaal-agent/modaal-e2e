@@ -39,7 +39,7 @@ case "$1" in
   openurl)
     case "$3" in
       nobody:*) echo "nothing opens $3" >&2; exit 115 ;;
-      crash:*) kill "$(cat "$root/app.pid")" ;;
+      crash:*) kill "$(cat "$root/app.pid")"; while kill -0 "$(cat "$root/app.pid")" 2> /dev/null; do :; done ;;
       # It starts an app that has ended.
       *) if [ ! -f "$root/app.pid" ]; then sleep 600 > /dev/null 2>&1 & echo $! > "$root/app.pid"; fi ;;
     esac
