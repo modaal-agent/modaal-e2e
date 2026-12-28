@@ -44,9 +44,13 @@ extension Runner {
     if controls.exists { touchElement() }
     _ = try? service.moveForward()  // The first words after it came on can be the screen's orientation.
     let back = try walk(service.moveBackward, back: service.moveForward)
-    _ = try? service.moveForward()  // One step away and back, and the first element says its own words.
-    let first = (try? service.moveBackward().utterance) ?? back.last ?? ""
-    return withoutWindow([first] + (try walk(service.moveForward, back: service.moveBackward)))
+    /// One step away and back, and the first element says its own words. On a busy Mac they can come too late.
+    func first() -> String? {
+      _ = try? service.moveForward()
+      return try? service.moveBackward().utterance
+    }
+    let words = first() ?? back.last ?? first() ?? first() ?? ""
+    return withoutWindow([words] + (try walk(service.moveForward, back: service.moveBackward)))
   }
 
   /// While VoiceOver is on, a touch only moves it to the element.
