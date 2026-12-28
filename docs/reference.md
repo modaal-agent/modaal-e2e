@@ -76,7 +76,7 @@ A folder of a Swift package that the app is built with.
 - `timeout` (seconds): How long the step waits for what it needs.
 - `optional` (`true` or `false`): `true`: the test goes on when the step fails.
 
-A step waits 30 s for what it needs, or what is named below.
+A step waits 30 s for what it needs, or what is named below. For the system or another app it waits 90 s.
 
 ## An element, or a place
 
@@ -139,7 +139,7 @@ Moves a finger across an element, or across the app's window.
 
 ### `scrollTo`
 
-Drags until the element is in the middle of the screen, or as near to it as the list goes. Waits 60 s.
+Drags until the element is in the middle of the screen, or as near to it as the list goes. Waits 90 s.
 
 - `on` (element, needed): The element looked for.
 - `direction` (`up`, `down`): The way the finger goes while the element is not in the list yet: `up` looks below, `down` above. Left out: `up`.
@@ -249,11 +249,11 @@ For a test with a `store`. Needs a simulator with iOS 27 or later: on iOS 26.5 t
 
 ### `store.confirm`
 
-Buys in the App Store's sheet, and closes the message after it.
+Buys in the App Store's sheet, and closes the message after it. Waits 90 s.
 
 ### `store.cancel`
 
-Closes the App Store's sheet without a purchase.
+Closes the App Store's sheet without a purchase. Waits 90 s.
 
 ### `store.dialogs`
 

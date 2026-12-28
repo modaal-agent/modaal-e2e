@@ -93,8 +93,8 @@ of the two.
 
 ## Waiting
 
-**Each step waits for what it needs**, so a test holds few times. A step waits up to 30 s; `timeout` changes that, such as for a download
-that takes longer.
+**Each step waits for what it needs**, so a test holds few times. A step waits up to 30 s, and up to 90 s
+for the system, the App Store's sheet or another app. `timeout` changes that, such as for a download that takes longer.
 
 - **A touch** waits until the element is there, stands still, and lies on the screen, and until the screen takes touches. So no
   step is needed between a touch and the next one, also when a screen slides in between.
@@ -112,7 +112,7 @@ that takes longer.
   `e2e check` warns about it.
 - **`pause`** waits a fixed time. It is for a screen that starts to move by itself, where nothing on it tells when.
 - **`"optional": true`** lets the test go on when the step fails, unless the app has ended. It is for a message that does not always
-  come. Give it a short `timeout`.
+  come. Name its `timeout`: a run without the message waits that long, and on a slow Mac a message can come later than after 3 s.
 
 ## Shared steps and values
 

@@ -24,10 +24,11 @@ public struct Step: Sendable {
   public var isOptional: Bool { fields["optional"]?.bool ?? false }
 
   /// Whether it touches the app or looks at it, not at the system or another app.
-  public var isInApp: Bool { [.ui, .voiceOver].contains(verb.driver) && fields["front"] == nil && fields["on"]?["in"] == nil }
+  public var isInApp: Bool { [.ui, .voiceOver].contains(verb.driver) && !isOutside }
+  private var isOutside: Bool { fields["front"] != nil || fields["on"]?["in"] != nil }
 
   /// Seconds the step waits.
-  public var timeout: Double { fields["timeout"]?.number ?? verb.timeout }
+  public var timeout: Double { fields["timeout"]?.number ?? (isOutside ? Verb.longTimeout : verb.timeout) }
 
   // MARK: Words for the sentences
 

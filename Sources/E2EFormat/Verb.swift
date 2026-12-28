@@ -29,9 +29,11 @@ public struct Verb: Sendable {
     (self.timeout, self.says) = (timeout, says)
   }
 
-  /// Long enough for a slow Mac in a simulator's first minutes: there an app heard of a purchase after 12 s, and the App Store's first
-  /// sheet came after 9 s (iOS 27.2).
+  /// Long enough for a slow Mac in a simulator's first minutes: there an app heard of a purchase after 12 s (iOS 27.2).
   public static let usualTimeout = 30.0
+  /// For what goes through many elements, and for what comes from outside the app. The App Store's first sheet on a new simulator starts
+  /// processes of its own: 9 to 21 s on one Mac, 17 to over 30 s on GitHub's.
+  public static let longTimeout = 90.0
 
   public static func named(_ name: String) -> Verb? { all.first { $0.name == name } }
 
@@ -69,7 +71,7 @@ public struct Verb: Sendable {
           "direction", .choice(["up", "down"]),
           "The way the finger goes while the element is not in the list yet: `up` looks below, `down` above. Left out: `up`."),
         .may("from", .place, "Where the finger goes down, for a list whose rows keep a drag for themselves. Left out: the middle of the window."),
-      ], timeout: 60
+      ], timeout: longTimeout
     ) { "Scroll to \($0.on)" },
     Verb(
       "drag", .ui, "Drags from one place to another.",
@@ -121,7 +123,7 @@ public struct Verb: Sendable {
 
     Verb(
       "voiceOver", .voiceOver, "Goes through the screen as swipes to the right do, and compares what VoiceOver says for each element.",
-      [.needs("reads", .texts, "What it says, in its order: an element's label and its kind, `Close Button`.")], timeout: 90
+      [.needs("reads", .texts, "What it says, in its order: an element's label and its kind, `Close Button`.")], timeout: longTimeout
     ) { step in
       let count = step.texts("reads")?.count ?? 0
       return "VoiceOver reads \(count == 1 ? "1 element" : "\(count) elements, in this order")"
@@ -160,8 +162,10 @@ public struct Verb: Sendable {
 
     // MARK: The App Store
 
-    Verb("store.confirm", .store, "Buys in the App Store's sheet, and closes the message after it.") { _ in "Buy in the App Store's sheet" },
-    Verb("store.cancel", .store, "Closes the App Store's sheet without a purchase.") { _ in "Close the App Store's sheet" },
+    Verb("store.confirm", .store, "Buys in the App Store's sheet, and closes the message after it.", timeout: longTimeout) { _ in
+      "Buy in the App Store's sheet"
+    },
+    Verb("store.cancel", .store, "Closes the App Store's sheet without a purchase.", timeout: longTimeout) { _ in "Close the App Store's sheet" },
     Verb(
       "store.dialogs", .store, "Shows the App Store's sheets from here on, or hides them.",
       [onOrOff("`off`: a purchase goes through without a sheet.")]
