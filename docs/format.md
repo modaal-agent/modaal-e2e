@@ -100,7 +100,7 @@ of the two.
   step is needed between a touch and the next one, also when a screen slides in between.
 - **`expect`** waits until the element is there and shows what is given, or until it is gone: `"gone": true`. Expect that a card is gone
   when it closes by itself, such as half a second after a purchase. The screen looks still until then, and a touch would land on the
-  card.
+  card. A list can keep a row that has left the screen, so after a scroll expect a row that has come.
 - **`"stays": 3`** asks for more: it must then stay so for 3 s. Use it for something that should not happen, such as a card that
   should not come:
 
