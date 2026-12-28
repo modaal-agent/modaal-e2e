@@ -278,6 +278,14 @@ the app does not answer for 15 s, as on a busy Mac; the command then asks for it
 `home` goes to the Home Screen and `return` comes back to the app. `open` opens a link as another app would, for a link that your
 app handles. After the step `end` the link starts the app, and what the app prints from there on is not in `app.log`.
 
+The first time that a link of a scheme opens an app, the system asks “Open in “App”?”. A simulator keeps the answer, also when the
+app is installed anew, so the question comes on a new simulator only:
+
+```json
+{ "do": "open", "url": "example://round/3" },
+{ "do": "tap", "on": { "label": "Open", "in": "system" }, "optional": true, "timeout": 30 }
+```
+
 ## The app as it runs now
 
 `e2e run --attach <bundle id>` runs tests on an app that runs already: it is neither installed nor launched, and it keeps running

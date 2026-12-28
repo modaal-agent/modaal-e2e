@@ -6,7 +6,7 @@
     { "do": "home" },
     { "do": "expect", "front": "com.apple.springboard" },
     { "do": "open", "url": "e2esample://row/9" },
-    { "do": "tap", "on": { "label": "Open", "in": "system" }, "note": "Allow the link: the system asks the first time" },
+    { "do": "tap", "on": { "label": "Open", "in": "system" }, "optional": true, "timeout": 30, "note": "Allow the link, if the system asks" },
     { "do": "expect", "on": { "id": "home.link" }, "value": "e2esample://row/9" },
     { "do": "home" },
     { "do": "return" },
