@@ -80,7 +80,8 @@ public struct Results: Codable, Sendable {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .iso8601
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-    try encoder.encode(self).write(to: folder.appending(path: "result.json"))
+    // Another program may read it while the run goes on.
+    try encoder.encode(self).write(to: folder.appending(path: "result.json"), options: .atomic)
   }
 }
 

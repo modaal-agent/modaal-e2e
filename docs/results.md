@@ -15,7 +15,7 @@ A later version can add keys to these objects. It gives the `schema` a new numbe
 one, or that of an earlier run, and refuses one with other files, because it replaces the folders of its tests.
 
 ```
-result.json              the results, written before the first test and after each
+result.json              the results, written in one piece before the first test and after each
 runner.log               what xcodebuild and the runner printed
 first-start/             a folder for each test that ran
   app.log                what the app printed
