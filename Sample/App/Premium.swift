@@ -47,6 +47,7 @@ import SwiftUI
   }
 
   func buy(_ product: Product) async {
+    print("buying \(product.id)")
     problem = nil
     do {
       switch try await product.purchase() {

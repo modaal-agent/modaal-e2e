@@ -4,7 +4,7 @@
   "steps": [
     { "do": "type", "on": { "id": "signin.name" }, "text": "Ann" },
     { "do": "tap", "on": { "id": "signin.continue" } },
-    { "do": "expect", "on": { "id": "home.greeting" }, "text": "Hello, Bob", "timeout": 2 },
+    { "do": "expect", "on": { "id": "home.greeting" }, "text": "Hello, Bob", "timeout": 10 },
     { "do": "tap", "on": { "id": "home.play" } }
   ]
 }
