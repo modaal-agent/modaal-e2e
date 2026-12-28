@@ -115,9 +115,9 @@ public struct Verb: Sendable {
         .may("screen", .text, "Your own name of the screen, passed on in the results."),
       ]
     ) { "Picture: \($0.text("name"))" + ($0.has("on") ? ", once \($0.on) stands still" : "") },
-    Verb("audit", .ui, "Runs Apple's accessibility audit on the screen. Its findings go into the results and fail nothing.") { _ in
-      "Apple's accessibility audit"
-    },
+    Verb(
+      "audit", .ui, "Runs Apple's accessibility audit on the screen. Its findings go into the results and fail nothing.", timeout: longTimeout
+    ) { _ in "Apple's accessibility audit" },
 
     // MARK: VoiceOver
 

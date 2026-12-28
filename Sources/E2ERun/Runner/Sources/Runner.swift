@@ -67,7 +67,7 @@ final class Runner: XCTestCase {
     case "expect": try expect(step)
     case "screenshot": try takePicture(step)
     case "elements": return ["app": elements(of: app), "system": elements(of: springboard)]
-    case "audit": return ["issues": try audit()]
+    case "audit": return ["issues": try audit(step.timeout)]
     case "clean": clean()
     case "stop", "quit": break
     case let verb where verb.hasPrefix("store."): return try perform(store: step)
@@ -80,7 +80,7 @@ final class Runner: XCTestCase {
   /// The app was launched by the command. XCTest that saw an earlier process of the app end holds the app for "not running" until
   /// it hears of the new one, 50 to 60 ms later, and would launch it a second time, without its arguments and its log.
   private func attach() throws -> [String: Any] {
-    _ = try wait(5) { app.state == .notRunning ? nil : true }
+    _ = try wait(30) { app.state == .notRunning ? nil : true }
     app.activate()
     try fillScreen()
     // An XCUIApplication does not tell its process id, its description does. The command compares it with the one it launched.
@@ -103,9 +103,10 @@ final class Runner: XCTestCase {
     print("The app's window is \(sides(app)), the screen \(sides(springboard))")
     let zoom = springboard.buttons.with(id: "Zoom-button")
     if !zoom.exists { tap(controls) }
-    guard try wait(2, { zoom.exists ? true : nil }) != nil else { return }
+    // On GitHub's runner the menu with the button came 1 s after the tap.
+    guard try wait(5, { zoom.exists ? true : nil }) != nil else { return }
     tap(zoom)
-    _ = try wait(2) { sides(app) == sides(springboard) ? true : nil }
+    _ = try wait(5) { sides(app) == sides(springboard) ? true : nil }
   }
 
   /// Waits until the app has turned with the device. One that does not turn costs 2 s.
@@ -138,6 +139,20 @@ final class Runner: XCTestCase {
       if Date() > end { return nil }
       try rest(pause)
     }
+  }
+
+  /// XCTest gives some things up after a time of its own: an audit when the app does not answer for 15 s, and VoiceOver when it does not
+  /// start or stop. On a busy Mac they take longer, so they are asked for again.
+  func again(_ seconds: Double, _ work: () throws -> Void) throws {
+    var problem = ""
+    let isDone = try wait(seconds) { () -> Bool? in
+      do { try work() } catch {
+        problem = error.localizedDescription
+        return nil
+      }
+      return true
+    }
+    if isDone == nil { throw StepError(problem) }
   }
 
   /// The command sends its next line, `stop`, while a step still waits, once it knows that the waiting is of no use: the app has

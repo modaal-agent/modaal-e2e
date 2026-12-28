@@ -182,7 +182,7 @@ Takes a picture of the screen.
 
 ### `audit`
 
-Runs Apple's accessibility audit on the screen. Its findings go into the results and fail nothing.
+Runs Apple's accessibility audit on the screen. Its findings go into the results and fail nothing. Waits 90 s.
 
 ## VoiceOver
 

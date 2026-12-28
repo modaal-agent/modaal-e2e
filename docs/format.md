@@ -260,7 +260,8 @@ test. While it is on, `tap` and `type` go on working; the app gets an ordinary t
 On an iPad an app can have a window. The window's own controls are left out, so a list is the same on an iPhone and an iPad. The
 system's announcements, such as "Keyboard visible", can come between the elements, so a list that differs is read a second time.
 
-`audit` runs Apple's accessibility audit on the screen. Its findings are in the results and fail nothing.
+`audit` runs Apple's accessibility audit on the screen. Its findings are in the results and fail nothing. XCTest gives an audit up when
+the app does not answer for 15 s, as on a busy Mac; the command then asks for it again, for up to 90 s.
 
 ## The system and other apps
 

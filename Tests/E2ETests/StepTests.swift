@@ -47,7 +47,7 @@ import Testing
   @Test(arguments: [
     (["do": "tap", "on": ["id": "a"]], 30), (["do": "tap", "on": ["id": "a"], "timeout": 2], 2), (["do": "tap", "on": ["id": "a", "in": "system"]], 90),
     (["do": "tap", "on": ["id": "a", "in": "system"], "timeout": 2], 2), (["do": "expect", "front": "com.apple.mobilesafari"], 90),
-    (["do": "scrollTo", "on": ["id": "a"]], 90), (["do": "store.confirm"], 90),
+    (["do": "scrollTo", "on": ["id": "a"]], 90), (["do": "store.confirm"], 90), (["do": "audit"], 90),
   ] as [(JSON, Double)]) func aStepWaitsAsLongAsItsVerbSays(_ step: JSON, _ seconds: Double) throws {
     let verb = try #require(Verb.named(step["do"]?.string ?? ""))
     #expect(Step(verb: verb, fields: step.object ?? [:]).timeout == seconds)

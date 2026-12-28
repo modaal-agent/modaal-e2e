@@ -18,8 +18,8 @@ extension Runner {
     guard #available(iOS 27.0, *) else { throw StepError("VoiceOver needs a simulator with iOS 27 or later") }
     let service = XCUIDevice.shared.voiceOverService
     switch step.verb {
-    case "voiceOver.on": try service.enable()
-    case "voiceOver.off": try service.disable()
+    case "voiceOver.on": try again(step.timeout) { try service.enable() }
+    case "voiceOver.off": try again(step.timeout) { try service.disable() }
     case "voiceOver.expect":
       var said = ""
       let isSaid = try wait(step.timeout, every: 0.1) { () -> Bool? in
@@ -28,21 +28,22 @@ extension Runner {
         return said.range(of: step.text("matches") ?? "", options: .regularExpression) == nil ? nil : true
       }
       if isSaid == nil { throw StepError("VoiceOver last said “\(said)”") }
-    default: return ["reads": try read(service)]
+    default: return ["reads": try read(service, step.timeout)]
     }
     return [:]
   }
 
   /// What VoiceOver says from the app's first element on the screen to its last.
   @available(iOS 27.0, *)
-  private func read(_ service: XCUIVoiceOverService) throws -> [String] {
+  private func read(_ service: XCUIVoiceOverService, _ timeout: Double) throws -> [String] {
     let wasOn = service.isEnabled
-    if !wasOn { try service.enable() }
+    if !wasOn { try again(timeout) { try service.enable() } }
     defer { if !wasOn { try? service.disable() } }
     // On an iPad VoiceOver starts on the controls of the app's window, and a swipe does not lead away from there; a touch brings it
     // into the app.
     if controls.exists { touchElement() }
-    _ = try? service.moveForward()  // The first words after it came on can be the screen's orientation.
+    // The first words after it came on can be the screen's orientation. On a Mac with much to do it said nothing for the first minute.
+    _ = try wait(30) { try? service.moveForward() }
     let back = try walk(service.moveBackward, back: service.moveForward)
     /// One step away and back, and the first element says its own words. On a busy Mac they can come too late.
     func first() -> String? {

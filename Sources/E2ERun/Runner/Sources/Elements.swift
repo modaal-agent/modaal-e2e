@@ -79,13 +79,17 @@ extension Runner {
     .toolbar: "toolbar", .webView: "web view", .window: "window",
   ]
 
-  /// Apple's own findings for the screen: an element without a description, a small touch area, low contrast.
-  func audit() throws -> [[String: Any]] {
+  /// Apple's own findings for the screen: an element without a description, a small touch area, low contrast. The audit changes the
+  /// app's text size. One that XCTest gave up can leave it changed, and the next one sets it back (iOS 27.2).
+  func audit(_ timeout: Double) throws -> [[String: Any]] {
     var found: [[String: Any]] = []
-    try app.performAccessibilityAudit { issue in
-      let name = issue.element.map { $0.identifier.isEmpty ? $0.label : $0.identifier } ?? ""
-      found.append(["says": issue.compactDescription, "more": issue.detailedDescription, "on": name])
-      return true  // It fails nothing.
+    try again(timeout) {
+      found = []
+      try app.performAccessibilityAudit { issue in
+        let name = issue.element.map { $0.identifier.isEmpty ? $0.label : $0.identifier } ?? ""
+        found.append(["says": issue.compactDescription, "more": issue.detailedDescription, "on": name])
+        return true  // It fails nothing.
+      }
     }
     return found
   }
