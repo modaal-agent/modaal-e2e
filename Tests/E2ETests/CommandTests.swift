@@ -73,8 +73,8 @@ import Testing
   }
 
   @Test func theSchemaAndTheReferenceAreTheCommittedOnes() throws {
-    #expect(try e2e("schema").text == String(contentsOf: repository.appending(path: "Schema/e2e-1.0.schema.json"), encoding: .utf8))
-    #expect(try e2e("reference").text == String(contentsOf: repository.appending(path: "docs/reference.md"), encoding: .utf8))
+    try Golden.compare(e2e("schema").text, with: "Schema/e2e-1.0.schema.json")
+    try Golden.compare(e2e("reference").text, with: "docs/reference.md")
   }
 
   @Test(arguments: [
