@@ -16,6 +16,7 @@ if [ "$1" = build-for-testing ]; then
 fi
 
 echo "xcodebuild test" >> "$root/calls"
+[[ " $* " = *" -derivedDataPath "* ]] || echo "xcodebuild leaves a folder in Xcode's DerivedData" >> "$root/calls"
 value() { /usr/libexec/PlistBuddy -c "Print :Runner:$1" "$plist"; }
 plist="$3"
 exec 3<> "/dev/tcp/127.0.0.1/$(value EnvironmentVariables:E2E_PORT)"

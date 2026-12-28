@@ -60,7 +60,7 @@ public final class Run {
       let log = open(out.appending(path: "runner.log").path, O_WRONLY | O_CREAT | O_APPEND, 0o644)
       defer { close(log) }
       let runner = try Runner(isStopped: isStopped) { line in
-        let program = try build.start(on: simulator.udid, for: app, line: line, log: log, results: scratch.appending(path: "\(UUID().uuidString).xcresult"))
+        let program = try build.start(on: simulator.udid, for: app, line: line, log: log, scratch: scratch)
         lock.note(program.pid)
         return program
       }

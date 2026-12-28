@@ -121,8 +121,9 @@ struct RunnerBuild {
     return plan
   }
 
-  /// Starts the runner on the simulator for one app. A store session belongs to the app that the file names.
-  func start(on udid: String, for app: App, line: Line, log: Int32, results: URL) throws -> Program {
+  /// Starts the runner on the simulator for one app. A store session belongs to the app that the file names. What `xcodebuild` writes
+  /// goes into `scratch`, which the run deletes: without a folder of its own it leaves one in Xcode's DerivedData each time.
+  func start(on udid: String, for app: App, line: Line, log: Int32, scratch: URL) throws -> Program {
     var plan = try plan()
     guard let name = plan.keys.first(where: { !$0.hasPrefix("__") }), var target = plan[name] as? [String: Any] else {
       throw Refusal("the runner's .xctestrun file names no tests")
@@ -141,7 +142,9 @@ struct RunnerBuild {
     try PropertyListSerialization.data(fromPropertyList: plan, format: .xml, options: 0).write(to: file)
     return try Program(
       xcode.xcodebuild,
-      ["test-without-building", "-xctestrun", file.path, "-destination", "platform=iOS Simulator,id=\(udid)", "-resultBundlePath", results.path],
-      output: log)
+      [
+        "test-without-building", "-xctestrun", file.path, "-destination", "platform=iOS Simulator,id=\(udid)",
+        "-resultBundlePath", scratch.appending(path: "\(UUID().uuidString).xcresult").path, "-derivedDataPath", scratch.appending(path: "DerivedData").path,
+      ], output: log)
   }
 }
