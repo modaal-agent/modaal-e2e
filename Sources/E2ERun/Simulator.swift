@@ -148,6 +148,13 @@ public final class Simulator {
 
   func look(_ appearance: String) throws { try need("set the appearance", ask("ui", udid, "appearance", appearance)) }
 
+  /// The language of VoiceOver alone, from its next start on: iOS keeps a language of its own for each app. `nil` is the simulator's again.
+  func speak(_ language: String?) throws {
+    let voiceOver = "com.apple.VoiceOverTouch", key = "AppleLanguages"
+    if let language { return try need("set VoiceOver's language", ask("spawn", udid, "defaults", "write", voiceOver, key, "-array", language)) }
+    _ = try Program.call(simctl, ["spawn", udid, "defaults", "delete", voiceOver, key], limit: 30)
+  }
+
   // MARK: Its folder
 
   /// The file that a run holds while it uses the simulator. It is the same one for every run, whatever its cache is.

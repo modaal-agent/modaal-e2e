@@ -242,11 +242,12 @@ StoreKit testing needs a simulator with iOS 27. On iOS 26.5 no products load, an
 ```json
 {
   "do": "voiceOver",
-  "reads": ["Welcome Heading", "Name Text field Double-tap to edit.", "Continue dimmed Button"]
+  "reads": ["Welcome Heading", "Name Text field Double tap to edit.", "Continue dimmed Button"]
 }
 ```
 
-Write the list from the failure of a first run: `"reads": []` fails with everything that VoiceOver said.
+Write the list from the failure of a first run: `"reads": []` fails with everything that VoiceOver said. VoiceOver speaks the app's
+language, so a list is the same on every Mac. With `--attach` it speaks the simulator's.
 
 `"launch": { "voiceOver": true }` starts the app with VoiceOver on, and the steps `voiceOver.on` and `voiceOver.off` change it in a
 test. While it is on, `tap` and `type` go on working; the app gets an ordinary touch, not VoiceOver's double tap.

@@ -22,6 +22,8 @@ final class Session {
   private var log: Int32 = -1
   private var pid: pid_t?
   private var isVoiceOverOn = false
+  /// The app's language and region, such as `en_US`, and the language that VoiceOver has been given.
+  private var locale = "", spoken: String?
   private var appearance: String?
   /// Where an app that hung was, for the test's results.
   private(set) var stack: String?
@@ -44,6 +46,7 @@ final class Session {
   /// store session is there before the launch, and the simulator has forgotten the app before the session starts.
   func begin(_ test: Test, folder: URL) throws {
     (self.test, self.folder, stack, isVoiceOverOn) = (test, folder, nil, false)
+    locale = Session.locale(of: test.launch)
     log = open(folder.appending(path: "app.log").path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0o644)
     try start()
     guard test.isFresh, !isAttached else { return try attach() }
@@ -101,6 +104,8 @@ final class Session {
   func quit() {
     runner?.quit()
     runner = nil
+    if spoken != nil { try? simulator.speak(nil) }
+    spoken = nil
   }
 
   /// The next test starts another one.
@@ -159,13 +164,17 @@ final class Session {
   }
 
   private func launch(_ launch: [String: JSON]) throws {
-    // Always named, so that a price or a date reads the same on every Mac: a new simulator takes the Mac's own region.
-    let language = launch["language"]?.string ?? "en", locale = Session.locale(language, in: launch["region"]?.string ?? "US")
-    let arguments = (launch["arguments"]?.strings ?? []) + ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+    // Always named, so that a price or a date reads the same on every Mac: a new simulator takes the Mac's own language and region.
+    locale = Session.locale(of: launch)
+    let arguments = (launch["arguments"]?.strings ?? []) + ["-AppleLanguages", "(\(launch["language"]?.string ?? "en"))", "-AppleLocale", locale]
     pid = try simulator.launch(app.bundle, arguments, log: log)
     let began = ContinuousClock.now
     do { try attach() } catch where hasAppEnded {}
     if hasAppEnded { throw Failure(text: "the app ended \(began.passed.short) s after its launch") }
+  }
+
+  private static func locale(of launch: [String: JSON]) -> String {
+    locale(launch["language"]?.string ?? "en", in: launch["region"]?.string ?? "US")
   }
 
   /// `pt_PT` for `pt-BR` in Portugal: iOS takes the first region it finds, so the language's own goes. Its script stays: `zh-Hant_US` for
@@ -195,8 +204,18 @@ final class Session {
   }
 
   private func turnVoiceOver(on: Bool) throws {
+    if on { try giveVoiceOverItsLanguage() }
     _ = try ask(["do": on ? "voiceOver.on" : "voiceOver.off"], limit: 30)
     isVoiceOverOn = on
+  }
+
+  /// VoiceOver's own words are in the simulator's language, and a new simulator has the Mac's: "Double tap to edit." in the United States
+  /// is "Double-tap to edit." in the Netherlands (iOS 27.2). So VoiceOver gets the app's language before it starts.
+  private func giveVoiceOverItsLanguage() throws {
+    let language = locale.replacing("_", with: "-")
+    if isAttached || isVoiceOverOn || language == spoken { return }
+    try simulator.speak(language)
+    spoken = language
   }
 
   private func pause(_ seconds: Double) throws {
@@ -211,6 +230,7 @@ final class Session {
   /// VoiceOver's announcements can come between the elements, and nothing marks them: on a busy Mac "Keyboard visible" stood after the
   /// last element (iOS 27.2). A second reading does not have them.
   private func compareVoiceOver(_ step: Step) throws {
+    try giveVoiceOverItsLanguage()  // The reading turns VoiceOver on when it is off.
     var reads: JSON = []
     for _ in 1...2 {
       reads = try ask(message(step), limit: step.timeout, app: pid)["reads"] ?? []

@@ -6,7 +6,7 @@
   "steps": [
     {
       "do": "voiceOver",
-      "reads": ["Welcome Heading", "Name Text field Double-tap to edit.", "Continue dimmed Button", "Starts 1, 1 and 1"]
+      "reads": ["Welcome Heading", "Name Text field Double tap to edit.", "Continue dimmed Button", "Starts 1, 1 and 1"]
     },
     { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
     { "do": "tap", "on": { "id": "home.play" } },

@@ -11,6 +11,7 @@ simctl privacy 00000000-0000-0000-0000-00000000E2E1 grant photos dev.example.app
 simctl ui 00000000-0000-0000-0000-00000000E2E1 appearance dark
 runner {"do":"rotate","to":"portrait"}
 runner {"config":"<root>/e2e/App.storekit","do":"store.start"}
+simctl spawn 00000000-0000-0000-0000-00000000E2E1 defaults write com.apple.VoiceOverTouch AppleLanguages -array de-AT
 runner {"do":"voiceOver.on"}
 simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
 simctl launch --console-pty 00000000-0000-0000-0000-00000000E2E1 dev.example.app -Day 8 -AppleLanguages (de) -AppleLocale de_AT
@@ -44,3 +45,4 @@ runner {"do":"screenshot","name":"A/B","path":"<root>/out/b/04-A-B.png","timeout
 runner {"do":"clean"}
 simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
 runner {"do":"quit"}
+simctl spawn 00000000-0000-0000-0000-00000000E2E1 defaults delete com.apple.VoiceOverTouch AppleLanguages
