@@ -67,15 +67,15 @@ public final class Simulator {
   }
 
   /// Installs the app anew, without the data of the one before. The simulator's App Store takes note of a removal after `uninstall`
-  /// has returned, on a busy Mac 22 s later, and then deletes the app's folder there. A store session started meanwhile loses its
-  /// products with it. That the folder has gone is the only sign that this is over.
+  /// has returned, 0.1 s later on a quiet Mac and up to 3 minutes later on a busy one, and then deletes the app's folder there. A
+  /// store session started meanwhile loses its products with it. That the folder has gone is the only sign that this is over.
   func install(_ app: App) throws {
     end(app.bundle)
     _ = try ask("uninstall", udid, app.bundle)
     let began = ContinuousClock.now
     while storeFolder(app.bundle) != nil {
       if isStopped() { throw Refusal.stopped }
-      if began.passed > 120 { throw Refusal("the simulator did not finish removing the app in 120 s") }
+      if began.passed > 300 { throw Refusal("the simulator did not finish removing the app in 300 s") }
       usleep(50_000)
     }
     // iOS keeps what an app has in the keychain when it removes the app, and simctl empties only the whole keychain.
