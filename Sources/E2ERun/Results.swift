@@ -10,6 +10,8 @@ public struct Results: Codable, Sendable {
   public let command: String
   public let app: String
   public let version: String
+  /// The folder of the tests.
+  public let folder: String
   public let simulator: Place
   public let began: Date
   public var seconds = 0.0
@@ -18,7 +20,10 @@ public struct Results: Codable, Sendable {
   public var tests: [Test] = []
 
   public struct Place: Codable, Sendable {
-    public let udid, name, system: String
+    public let udid, name: String
+    /// "iPhone 17". `name` is the one that its owner gave this simulator.
+    public let model: String
+    public let system: String
     public let device: Device
   }
 
@@ -95,8 +100,8 @@ public enum Event: Sendable {
     case .building: Self.line(["event": "building"])
     case .ready(let simulator, let seconds):
       Self.line([
-        "event": "ready", "udid": .string(simulator.udid), "name": .string(simulator.name), "system": .string(simulator.system),
-        "device": .string(simulator.device.rawValue), "seconds": .number(seconds),
+        "event": "ready", "udid": .string(simulator.udid), "name": .string(simulator.name), "model": .string(simulator.model),
+        "system": .string(simulator.system), "device": .string(simulator.device.rawValue), "seconds": .number(seconds),
       ])
     case .began(let test):
       Self.line([

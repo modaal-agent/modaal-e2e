@@ -2,11 +2,13 @@
   "app" : "dev.example.app",
   "began" : "2026-01-01T00:00:00Z",
   "command" : "0.0.0",
+  "folder" : "<root>/e2e",
   "isStopped" : false,
   "schema" : "e2e-results/1.0",
   "seconds" : 0,
   "simulator" : {
     "device" : "iphone",
+    "model" : "iPhone 17",
     "name" : "Stub",
     "system" : "iOS 27.2",
     "udid" : "00000000-0000-0000-0000-00000000E2E1"

@@ -47,6 +47,15 @@ import Testing
     #expect(FileManager.default.fileExists(atPath: stage.out.appending(path: "2-fails/failed.png").path))
   }
 
+  @Test func theNameOfAPictureSaysItsKind() throws {
+    let stage = try Stage()
+    defer { stage.remove() }
+    try stage.test("1", [["do": "screenshot", "name": "Home"], tap("wrong")])
+    let test = try stage.perform(pictures: .jpeg).results.tests[0]
+    #expect((test.steps[0].picture, test.picture) == ("1/01-Home.jpg", "1/failed.jpg"))
+    #expect(try FileManager.default.contentsOfDirectory(atPath: stage.out.appending(path: "1").path).filter { $0.hasSuffix("g") && $0 != "app.log" }.sorted() == ["01-Home.jpg", "failed.jpg"])
+  }
+
   // MARK: The app and the runner end
 
   @Test func anAppThatEndsIsNamedAtItsStep() throws {
@@ -392,6 +401,13 @@ import Testing
     #expect(#expect(throws: Refusal.self) { try watch.simulator }?.text == "Stub is no iPhone and no iPad")
     #expect(#expect(throws: Refusal.self) { try Simulator("x", simctl: stage.xcode.simctl) }?.text == "there is no simulator x: xcrun simctl list devices")
     let simulator = try stage.simulator
-    #expect((simulator.name, simulator.system, simulator.device) == ("Stub", "iOS 27.2", .iphone))
+    #expect((simulator.name, simulator.model, simulator.system, simulator.device) == ("Stub", "iPhone 17", "iOS 27.2", .iphone))
+  }
+
+  /// Xcode names a runtime that a single model runs after this model.
+  @Test func theSystemsVersionStandsBeforeTheModel() throws {
+    let stage = try Stage(runtime: "iOS-27-2-iPhone19-4")
+    defer { stage.remove() }
+    #expect(try stage.simulator.system == "iOS 27.2")
   }
 }

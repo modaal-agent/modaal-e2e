@@ -9,3 +9,4 @@ The first version.
 - The format `e2e/1.0`: 36 steps for touches, checks, pictures, VoiceOver, the app and its App Store; shared steps, values, settings,
   and tests that come with a Swift package.
 - `result.json`, and with `--json` an event for each step, for other programs.
+- `--pictures jpeg` writes the pictures as JPEG files, which take about a fifth of the room.

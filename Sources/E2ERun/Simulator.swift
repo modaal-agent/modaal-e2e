@@ -8,6 +8,8 @@ import Foundation
 public final class Simulator {
   public let udid: String
   public let name: String
+  /// "iPhone 17"
+  public let model: String
   /// "iOS 27.2"
   public let system: String
   public let device: Device
@@ -33,10 +35,10 @@ public final class Simulator {
         guard let family = type?["productFamily"]?.string.flatMap({ Device(rawValue: $0.lowercased()) }) else {
           throw Refusal("\(name) is no iPhone and no iPad")
         }
-        // "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+        // "com.apple.CoreSimulator.SimRuntime.iOS-27-2", and "….iOS-27-2-iPhone19-4" for one that a single model runs.
         let words = runtime.split(separator: ".").last?.split(separator: "-") ?? []
-        (self.udid, self.simctl, device) = (found["udid"]?.string ?? udid, simctl, family)
-        system = "\(words.first ?? "iOS") \(words.dropFirst().joined(separator: "."))"
+        (self.udid, self.simctl, device, model) = (found["udid"]?.string ?? udid, simctl, family, type?["name"]?.string ?? name)
+        system = "\(words.first ?? "iOS") \(words.dropFirst().prefix { Int($0) != nil }.joined(separator: "."))"
         data = URL(filePath: found["dataPath"]?.string ?? "")
         return
       }

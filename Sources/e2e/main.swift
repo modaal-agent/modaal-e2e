@@ -32,6 +32,7 @@ let usage = """
 
   run:
     --out <folder>            result.json, the pictures and the app's logs. Left out: .build/e2e/<time>
+    --pictures png|jpeg       how the pictures are written. Left out: png
     --cache <folder>          where the runner is built. Left out: ~/Library/Caches/modaal-e2e
 
   The exit status is 0 when all is well, 1 when a test failed or has an error, 2 when nothing could start, and 128 and the
@@ -65,7 +66,7 @@ func check(_ words: [String]) throws -> Int32 {
 }
 
 func run(_ words: [String]) throws -> Int32 {
-  let arguments = try Arguments(words, flags: ["--json"], values: Arguments.ofTests + ["--attach", "--udid", "--out", "--cache"])
+  let arguments = try Arguments(words, flags: ["--json"], values: Arguments.ofTests + ["--attach", "--udid", "--out", "--pictures", "--cache"])
   guard let udid = arguments.value("--udid") else { throw Arguments.Misuse(text: "name a booted simulator with --udid: xcrun simctl list devices booted") }
   let subject: Run.Subject
   switch (arguments.path("--app"), arguments.value("--attach")) {
@@ -73,6 +74,7 @@ func run(_ words: [String]) throws -> Int32 {
   case (nil, let bundle?): subject = .running(bundle)
   default: throw Arguments.Misuse(text: "name the app with --app, or the one that runs with --attach")
   }
+  guard let pictures = Run.Pictures(rawValue: arguments.value("--pictures") ?? "png") else { throw Arguments.Misuse(text: "--pictures is png or jpeg") }
   let xcode = try Xcode(), simulator = try Simulator(udid, simctl: xcode.simctl)
   let (folder, tests) = try arguments.tests(for: simulator.device)
   if let finding = folder.findings.first(where: { $0.severity == .error }) { throw Refusal("\(finding.file.path) \(finding.pointer): \(finding.text)") }
@@ -88,9 +90,9 @@ func run(_ words: [String]) throws -> Int32 {
     }
   }
   defer { rmdir(out.path) }  // When it is empty: nothing could start.
-  let results = try Run(subject, on: simulator, xcode: xcode, out: out, cache: cache, isStopped: { stopSignal != 0 }) { event in
+  let results = try Run(subject, on: simulator, xcode: xcode, out: out, cache: cache, pictures: pictures, isStopped: { stopSignal != 0 }) { event in
     if isJSON { print(event.line) } else { printer.print(event, out: out) }
-  }.perform(tests, command: version)
+  }.perform(tests, of: folder.url, command: version)
   return stopSignal != 0 ? 128 + stopSignal : results.hasPassed ? 0 : 1
 }
 

@@ -1,5 +1,5 @@
 {"event":"building"}
-{"device":"iphone","event":"ready","name":"Stub","seconds":0,"system":"iOS 27.2","udid":"00000000-0000-0000-0000-00000000E2E1"}
+{"device":"iphone","event":"ready","model":"iPhone 17","name":"Stub","seconds":0,"system":"iOS 27.2","udid":"00000000-0000-0000-0000-00000000E2E1"}
 {"event":"began","steps":[{"group":"Look around","says":"Tap warns"},{"group":"Look around","says":"Apple's accessibility audit"},{"says":"Tap wrong"},{"says":"Picture: Home"}],"test":"1-passes","title":"The test 1-passes"}
 {"event":"step","step":{"file":"<root>/e2e/shared/look.json","group":"Look around","number":1,"pointer":"/steps/0","says":"Tap warns","seconds":0,"state":"passed","verb":"tap","warnings":["The audio session is activated on the main thread."]},"test":"1-passes"}
 {"event":"step","step":{"file":"<root>/e2e/shared/look.json","group":"Look around","issues":[{"more":"A larger font would do.","on":"home.play","says":"Contrast nearly passed"}],"number":2,"pointer":"/steps/1","says":"Apple's accessibility audit","seconds":0,"state":"passed","verb":"audit"},"test":"1-passes"}

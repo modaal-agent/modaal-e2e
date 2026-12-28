@@ -23,9 +23,17 @@ public final class Run {
   private let isStopped: () -> Bool
   private let report: (Event) -> Void
 
+  /// How the pictures are written.
+  public enum Pictures: String {
+    case png, jpeg
+
+    var ending: String { self == .png ? "png" : "jpg" }
+  }
+
   /// `isStopped` is asked 10 times a second while the run waits.
   public init(
-    _ subject: Subject, on simulator: Simulator, xcode: Xcode, out: URL, cache: URL, isStopped: @escaping () -> Bool, report: @escaping (Event) -> Void
+    _ subject: Subject, on simulator: Simulator, xcode: Xcode, out: URL, cache: URL, pictures: Pictures = .png, isStopped: @escaping () -> Bool,
+    report: @escaping (Event) -> Void
   ) throws {
     let files = FileManager.default
     (self.simulator, self.out, self.isStopped, self.report) = (simulator, out, isStopped, report)
@@ -54,7 +62,7 @@ public final class Run {
     (self.app, self.isAttached) = (app, isAttached)
 
     let scratch = scratch
-    session = Session(app, on: simulator, isAttached: isAttached, isStopped: isStopped) {
+    session = Session(app, on: simulator, isAttached: isAttached, pictures: pictures.ending, isStopped: isStopped) {
       let build = try RunnerBuild(xcode, cache: cache, udid: simulator.udid, isStopped: isStopped) { report(.building) }
       let began = ContinuousClock.now
       let log = open(out.appending(path: "runner.log").path, O_WRONLY | O_CREAT | O_APPEND, 0o644)
@@ -79,10 +87,11 @@ public final class Run {
     try? files.removeItem(at: out.appending(path: "runner.log"))
   }
 
-  /// Runs the tests, and writes `result.json` before the first and after each. Throws when the runner does not start.
-  public func perform(_ tests: [Test], command: String) throws -> Results {
+  /// Runs the folder's tests, and writes `result.json` before the first and after each. Throws when the runner does not start.
+  public func perform(_ tests: [Test], of folder: URL, command: String) throws -> Results {
     let began = ContinuousClock.now
-    var results = Results(command: command, app: app.bundle, version: app.version, simulator: simulator.place, began: Date())
+    var results = Results(
+      command: command, app: app.bundle, version: app.version, folder: folder.path, simulator: simulator.place, began: Date())
     defer { try? FileManager.default.removeItem(at: scratch) }
     try results.write(to: out)
     if tests.contains(where: { obstacle($0) == nil }) {
@@ -210,7 +219,7 @@ private final class Lock {
 }
 
 extension Simulator {
-  var place: Results.Place { Results.Place(udid: udid, name: name, system: system, device: device) }
+  var place: Results.Place { Results.Place(udid: udid, name: name, model: model, system: system, device: device) }
 }
 
 extension Double {

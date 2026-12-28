@@ -18,7 +18,7 @@ final class Stage: Sendable {
   var out: URL { root.appending(path: "out") }
   var xcode: Xcode { Xcode(simctl: root.appending(path: "simctl").path, xcodebuild: root.appending(path: "xcodebuild").path, build: "0A0") }
 
-  init(family: String = "iPhone", state: String = "Booted", info: [String: Any] = [:]) throws {
+  init(family: String = "iPhone", state: String = "Booted", runtime: String = "iOS-27-2", info: [String: Any] = [:]) throws {
     // `resolvingSymlinksInPath` and the shell's `pwd` agree on /private/var.
     let temporary = URL.temporaryDirectory.path
     root = URL(filePath: (temporary.hasPrefix("/var/") ? "/private" : "") + temporary).appending(path: "e2e-\(UUID().uuidString)")
@@ -30,13 +30,13 @@ final class Stage: Sendable {
     try plist(["Runner": ["EnvironmentVariables": ["TERM": "dumb"]], "__xctestrun_metadata__": ["FormatVersion": 1]], "Runner.plist")
     let list: JSON = [
       "devices": [
-        "com.apple.CoreSimulator.SimRuntime.iOS-27-2": [
+        "com.apple.CoreSimulator.SimRuntime.\(runtime)": [
           [
             "udid": .string(Stage.udid), "name": "Stub", "state": .string(state), "deviceTypeIdentifier": "type",
             "dataPath": .string(root.appending(path: "device").path),
           ]
         ]
-      ], "devicetypes": [["identifier": "type", "productFamily": .string(family)]],
+      ], "devicetypes": [["identifier": "type", "name": "iPhone 17", "productFamily": .string(family)]],
     ]
     try write(list.text(), to: "list.json")
     try write("[]", to: "transactions.json")
@@ -68,22 +68,25 @@ final class Stage: Sendable {
   var simulator: Simulator { get throws { try Simulator(Stage.udid, simctl: xcode.simctl) } }
 
   func run(
-    _ subject: Run.Subject? = nil, cache: String = "cache", isStopped: @escaping () -> Bool = { false }, report: @escaping (Event) -> Void = { _ in }
+    _ subject: Run.Subject? = nil, cache: String = "cache", pictures: Run.Pictures = .png, isStopped: @escaping () -> Bool = { false },
+    report: @escaping (Event) -> Void = { _ in }
   ) throws -> Run {
-    try Run(subject ?? .app(app), on: simulator, xcode: xcode, out: out, cache: root.appending(path: cache), isStopped: isStopped, report: report)
+    try Run(
+      subject ?? .app(app), on: simulator, xcode: xcode, out: out, cache: root.appending(path: cache), pictures: pictures, isStopped: isStopped,
+      report: report)
   }
 
   /// Runs the folder's tests in the order of their names.
   @discardableResult func perform(
-    _ subject: Run.Subject? = nil, isStopped: @escaping () -> Bool = { false }, report: @escaping (Event) -> Void = { _ in }
+    _ subject: Run.Subject? = nil, pictures: Run.Pictures = .png, isStopped: @escaping () -> Bool = { false }, report: @escaping (Event) -> Void = { _ in }
   ) throws -> (results: Results, events: [Event]) {
     var events: [Event] = []
-    let tests = TestFolder(root.appending(path: "e2e"), device: try simulator.device).tests
-    let run = try run(subject, isStopped: isStopped) {
+    let folder = TestFolder(root.appending(path: "e2e"), device: try simulator.device)
+    let run = try run(subject, pictures: pictures, isStopped: isStopped) {
       events.append($0)
       report($0)
     }
-    return (try run.perform(tests, command: "0.0.0"), events)
+    return (try run.perform(folder.tests, of: folder.url, command: "0.0.0"), events)
   }
 
   /// What the stubs were asked for, one call per line.

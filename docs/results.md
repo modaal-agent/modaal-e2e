@@ -19,7 +19,7 @@ result.json              the results, written before the first test and after ea
 runner.log               what xcodebuild and the runner printed
 first-start/             a folder for each test that ran
   app.log                what the app printed
-  02-welcome.png         a picture: the step's number and its name
+  02-welcome.png         a picture: the step's number and its name. With `--pictures jpeg` 02-welcome.jpg
   failed.png             the screen when the test failed
   elements.json          its elements at that moment
   stack.txt              for an app that hung: where each of its threads was
@@ -32,7 +32,8 @@ first-start/             a folder for each test that ran
 | `schema` | `e2e-results/1.0` |
 | `command` | the version of `e2e` |
 | `app`, `version` | the app's bundle id and its version |
-| `simulator` | `udid`, `name`, `system` (`iOS 27.2`), `device` (`iphone` or `ipad`) |
+| `folder` | the folder of the tests |
+| `simulator` | `udid`, `name`, `model` (`iPhone 17`), `system` (`iOS 27.2`), `device` (`iphone` or `ipad`) |
 | `began`, `seconds` | when the run began, as `2026-12-27T15:00:00Z`, and how long it took |
 | `isStopped` | whether somebody stopped it |
 | `tests` | the tests, in their order |
@@ -65,6 +66,9 @@ A step:
 
 Paths of pictures and logs count from the run's folder. A key without a value is left out.
 
+A picture has the screen's own size. `--pictures jpeg` writes JPEG files, which take about a fifth of the room: 53 MB in place of 294 MB
+for 45 pictures of a game on an iPad.
+
 `elements.json` has two lists, `app` and `system`. Each element has a `kind`, its `id`, `label` and `value` when it has them, and its
 `frame` in fractions of the window, when it has a place: left, top, right, bottom.
 
@@ -75,7 +79,7 @@ One JSON object on each line:
 | `event` | other keys |
 | --- | --- |
 | `building` | none. The runner is being built: the first run with this Xcode and this version of `e2e` |
-| `ready` | `udid`, `name`, `system`, `device`, `seconds`: the runner waits for steps |
+| `ready` | `udid`, `name`, `model`, `system`, `device`, `seconds`: the runner waits for steps |
 | `began` | `test`, `title`, and `steps`: `says` and `group` of each step to come |
 | `step` | `test`, and `step`: as in `result.json` |
 | `ended` | `test`, and `result`: as in `result.json`, with an empty `steps` |

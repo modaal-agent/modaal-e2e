@@ -13,6 +13,8 @@ final class Session {
   private let app: App
   /// The app was there before the run: it is neither installed nor launched nor ended.
   private let isAttached: Bool
+  /// The ending of a picture's file: the runner writes the kind that it names.
+  private let pictures: String
   private let isStopped: () -> Bool
   private let startRunner: () throws -> Runner
   private var runner: Runner?
@@ -28,8 +30,11 @@ final class Session {
   /// Where an app that hung was, for the test's results.
   private(set) var stack: String?
 
-  init(_ app: App, on simulator: Simulator, isAttached: Bool, isStopped: @escaping () -> Bool, startRunner: @escaping () throws -> Runner) {
-    (self.app, self.simulator, self.isAttached) = (app, simulator, isAttached)
+  init(
+    _ app: App, on simulator: Simulator, isAttached: Bool, pictures: String, isStopped: @escaping () -> Bool,
+    startRunner: @escaping () throws -> Runner
+  ) {
+    (self.app, self.simulator, self.isAttached, self.pictures) = (app, simulator, isAttached, pictures)
     (self.isStopped, self.startRunner) = (isStopped, startRunner)
   }
 
@@ -90,8 +95,9 @@ final class Session {
         elements = "elements.json"
         try? screen.text(indented: true).write(to: folder.appending(path: "elements.json"), atomically: true, encoding: .utf8)
       }
-      let taken = try? runner.ask(["do": "screenshot", "path": .string(folder.appending(path: "failed.png").path)], isLast: true)
-      if taken?["ok"] == true { picture = "failed.png" }
+      let file = "failed.\(pictures)"
+      let taken = try? runner.ask(["do": "screenshot", "path": .string(folder.appending(path: file).path)], isLast: true)
+      if taken?["ok"] == true { picture = file }
     }
     // An app that ran before the run keeps its screen, and what the system shows over it.
     if !isAttached || isVoiceOverOn {
@@ -140,7 +146,7 @@ final class Session {
     case "store.expect": try compareStore(step)
     case "screenshot":
       let name = (step.fields["name"]?.string ?? "").replacing(/[\/:]/, with: "-")
-      let file = String(format: "%02d", result.number) + "-\(name).png"
+      let file = String(format: "%02d", result.number) + "-\(name).\(pictures)"
       try send(step, ["path": .string(folder.appending(path: file).path)], &result)
       (result.picture, result.screen) = (file, step.fields["screen"]?.string)
     default: try send(step, [:], &result)

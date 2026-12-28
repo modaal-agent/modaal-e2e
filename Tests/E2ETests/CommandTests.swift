@@ -87,6 +87,7 @@ import Testing
     (["check", "--tests", "\(sample)/failing", "x"], "e2e: there is no test x in \(sample)/failing. The tests: crash, crash-in-an-optional-step, hang, works-after-the-others, wrong-text"),
     (["run"], "e2e: name a booted simulator with --udid: xcrun simctl list devices booted"),
     (["run", "--udid", "x"], "e2e: name the app with --app, or the one that runs with --attach"),
+    (["run", "--udid", "x", "--app", "x", "--pictures", "gif"], "e2e: --pictures is png or jpeg"),
   ] as [([String], String)]) func aCallThatIsNotUnderstoodSaysWhy(_ words: [String], _ says: String) throws {
     let answer = try Program.call(Bundle(for: Here.self).bundleURL.deletingLastPathComponent().appending(path: "e2e").path, words)
     #expect(answer.status == 2 && answer.text.isEmpty)
