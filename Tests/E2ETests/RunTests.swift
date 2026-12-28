@@ -62,6 +62,11 @@ import Testing
     #expect(stage.calls.filter { $0 == "xcodebuild test" }.count == 1)
   }
 
+  /// Whether an app that ended right after the second step was noticed during this step or after it.
+  private func isEndLater(_ error: String?) -> Bool {
+    error?.wholeMatch(of: /the app ended after the last step|step 2, Tap crash later: the app ended \d\.\d s into the step/) != nil
+  }
+
   /// The first needs nothing of the app, the second may fail, and the third has its answer when the app ends.
   @Test func aTestWhoseAppHasEndedDoesNotPass() throws {
     let stage = try Stage()
@@ -73,9 +78,21 @@ import Testing
     let tests = try stage.perform().results.tests
     #expect(tests.map(\.state) == [.failed, .failed, .failed, .passed])
     #expect(tests.map(\.steps.count) == [1, 1, 2, 2])
-    #expect(tests[0].error == "step 1, Open crash://now: the app ended")
+    #expect(tests[0].error?.hasPrefix("step 1, Open crash://now: the app ended ") == true, "\(tests[0].error ?? "")")
     #expect(tests[1].error?.hasPrefix("step 1, Tap crash: the app ended ") == true)
-    #expect(["the app ended after the last step", "step 2, Tap crash later: the app ended"].contains(tests[2].error))
+    #expect(isEndLater(tests[2].error), "\(tests[2].error ?? "")")
+  }
+
+  /// Its process stays in the system's list then, and is no running app.
+  @Test func anAppHasEndedAlsoWhenTheSimulatorTakesNoNoteOfIt() throws {
+    let stage = try Stage()
+    defer { stage.remove() }
+    try stage.write("", to: "busy")
+    try stage.test("1", [tap("crash"), tap("home.play")])
+    try stage.test("2", [tap("home.play"), tap("crash later")])
+    let tests = try stage.perform().results.tests
+    #expect(tests[0].error?.hasPrefix("step 1, Tap crash: the app ended ") == true, "\(tests[0].error ?? "")")
+    #expect(isEndLater(tests[1].error), "\(tests[1].error ?? "")")
   }
 
   @Test func anAppThatEndsAsItStartsIsNamedWithoutAStep() throws {

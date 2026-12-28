@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # Stands in for `simctl`: one simulator with one app. The files beside it are its state, and each call is a line of `calls`. The app is
-# a `sleep`, whose main thread takes no events, or with the file `events` a script that waits for them.
+# a `sleep`, whose main thread takes no events, or with the file `events` a script that waits for them. With the file `busy` nobody
+# takes note of its end.
 root="$(cd "$(dirname "$0")" && pwd)"
 [ "$1" = list ] || echo "simctl $*" >> "$root/calls"
 if [ -f "$root/hangs-$1" ]; then exec sleep 60; fi
@@ -32,6 +33,7 @@ case "$1" in
     echo $! > "$root/app.pid"
     echo "$4: $!"
     echo "the app says hello"
+    if [ -f "$root/busy" ]; then exec sleep 600; fi
     { wait $!; } 2> /dev/null
     ;;
   terminate) end ;;

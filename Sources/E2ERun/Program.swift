@@ -129,7 +129,13 @@ final class Program {
     return String(decoding: FileHandle(fileDescriptor: file).readDataToEndOfFile(), as: UTF8.self)
   }
 
-  static func isAlive(_ pid: pid_t) -> Bool { kill(pid, 0) == 0 || errno == EPERM }
+  /// Whether a process runs. One that has ended stays in the system's list until its parent has taken note of it: an app until the
+  /// simulator has, on a busy Mac a second later. `kill(pid, 0)` finds it there.
+  static func isAlive(_ pid: pid_t) -> Bool {
+    var process = kinfo_proc(), size = MemoryLayout<kinfo_proc>.stride, name = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+    guard sysctl(&name, UInt32(name.count), &process, &size, nil, 0) == 0, size > 0 else { return false }
+    return Int32(process.kp_proc.p_stat) != SZOMB && process.kp_proc.p_flag & P_WEXIT == 0
+  }
 }
 
 extension ContinuousClock.Instant {

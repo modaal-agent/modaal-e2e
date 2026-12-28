@@ -142,7 +142,7 @@ public final class Run {
         if failure != nil, isStopped() { break }
         // A step can pass without the app, and an optional one may fail. The test does not go on after a crash.
         let hasEnded = session.hasAppEnded
-        if hasEnded, failure == nil { failure = "the app ended" }
+        if hasEnded, failure == nil { failure = "the app ended \(began.passed.short) s into the step" }
         (row.seconds, row.picture) = (began.passed.rounded(to: 2), path(row.picture))
         if let failure { (row.state, row.error) = (step.isOptional && !hasEnded ? .ignored : .failed, failure) }
         result.steps.append(row)
