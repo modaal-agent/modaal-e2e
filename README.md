@@ -26,7 +26,7 @@ person does, checks what it shows, and keeps the pictures and the log of each te
 - **Purchases.** A test can have an App Store of its own, made from your `.storekit` file: free weeks, renewals, refunds, Ask to
   Buy, and an App Store that does not answer.
 - **VoiceOver.** A test can compare what VoiceOver reads on a screen, element by element.
-- **Crashes and hangs.** The run says that the app ended within a second. It says that the app hangs after about 15 s, and keeps
+- **Crashes and hangs.** The run says that the app ended within a second. It says that the app hangs after about 35 s, and keeps
   where each of its threads was. The next test goes on.
 
 ## What you need
@@ -67,7 +67,7 @@ minutes.
      "schema": "e2e/1.0",
      "title": "The first start shows the welcome screen",
      "steps": [
-       { "do": "expect", "on": { "id": "welcome.title" }, "timeout": 20 },
+       { "do": "expect", "on": { "id": "welcome.title" } },
        { "do": "screenshot", "name": "welcome" },
        { "do": "tap", "on": { "id": "welcome.continue" } },
        { "do": "expect", "on": { "id": "home.play" } }

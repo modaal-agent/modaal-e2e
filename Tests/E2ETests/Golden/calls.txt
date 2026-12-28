@@ -16,7 +16,7 @@ runner {"do":"voiceOver.on"}
 simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
 simctl launch --console-pty 00000000-0000-0000-0000-00000000E2E1 dev.example.app -Day 8 -AppleLanguages (de) -AppleLocale de_AT
 runner {"do":"attach"}
-runner {"do":"tap","on":{"id":"home.play"},"timeout":10}
+runner {"do":"tap","on":{"id":"home.play"},"timeout":30}
 simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
 simctl launch --console-pty 00000000-0000-0000-0000-00000000E2E1 dev.example.app -AppleLanguages (de) -AppleLocale de_AT
 runner {"do":"attach"}
@@ -38,10 +38,10 @@ runner {"config":"<root>/e2e/App.storekit","do":"store.start"}
 simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
 simctl launch --console-pty 00000000-0000-0000-0000-00000000E2E1 dev.example.app -AppleLanguages (en) -AppleLocale en_US
 runner {"do":"attach"}
-runner {"do":"home","timeout":10}
+runner {"do":"home","timeout":30}
 runner {"do":"attach"}
 simctl openurl 00000000-0000-0000-0000-00000000E2E1 example://round/3
-runner {"do":"screenshot","name":"A/B","path":"<root>/out/b/04-A-B.png","timeout":10}
+runner {"do":"screenshot","name":"A/B","path":"<root>/out/b/04-A-B.png","timeout":30}
 runner {"do":"clean"}
 simctl terminate 00000000-0000-0000-0000-00000000E2E1 dev.example.app
 runner {"do":"quit"}

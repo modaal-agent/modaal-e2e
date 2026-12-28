@@ -76,7 +76,7 @@ A folder of a Swift package that the app is built with.
 - `timeout` (seconds): How long the step waits for what it needs.
 - `optional` (`true` or `false`): `true`: the test goes on when the step fails.
 
-A step waits 10 s for what it needs, or what is named below. For an element of the system or of another app it waits 30 s.
+A step waits 30 s for what it needs, or what is named below.
 
 ## An element, or a place
 
@@ -139,7 +139,7 @@ Moves a finger across an element, or across the app's window.
 
 ### `scrollTo`
 
-Drags until the element is in the middle of the screen, or as near to it as the list goes. Waits 30 s.
+Drags until the element is in the middle of the screen, or as near to it as the list goes. Waits 60 s.
 
 - `on` (element, needed): The element looked for.
 - `direction` (`up`, `down`): The way the finger goes while the element is not in the list yet: `up` looks below, `down` above. Left out: `up`.
@@ -249,11 +249,11 @@ For a test with a `store`. Needs a simulator with iOS 27 or later: on iOS 26.5 t
 
 ### `store.confirm`
 
-Buys in the App Store's sheet, and closes the message after it. Waits 30 s.
+Buys in the App Store's sheet, and closes the message after it.
 
 ### `store.cancel`
 
-Closes the App Store's sheet without a purchase. Waits 30 s.
+Closes the App Store's sheet without a purchase.
 
 ### `store.dialogs`
 
@@ -299,7 +299,7 @@ The customer stops the renewal of a subscription.
 
 ### `store.expire`
 
-Ends a subscription now. The step takes 16 s: StoreKit answers an app from a copy of the purchases that can be 15 s old. Waits 30 s.
+Ends a subscription now. The step takes 16 s: StoreKit answers an app from a copy of the purchases that can be 15 s old.
 
 - `product` (text, needed): The product's id.
 
@@ -318,7 +318,7 @@ The App Store answers with an error from here on, as without a connection.
 
 ### `store.expect`
 
-Waits until the store's purchases are as given. Keys that are left out are not compared. Waits 5 s.
+Waits until the store's purchases are as given. Keys that are left out are not compared.
 
 - `owned` (list of texts): The products the customer has now, without the refunded and the ended ones. `[]`: none.
 - `pending` (list of texts): The products that wait for a parent's answer.

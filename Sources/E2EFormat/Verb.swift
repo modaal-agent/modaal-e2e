@@ -29,7 +29,9 @@ public struct Verb: Sendable {
     (self.timeout, self.says) = (timeout, says)
   }
 
-  public static let usualTimeout = 10.0
+  /// Long enough for a slow Mac in a simulator's first minutes: there an app heard of a purchase after 12 s, and the App Store's first
+  /// sheet came after 9 s (iOS 27.2).
+  public static let usualTimeout = 30.0
 
   public static func named(_ name: String) -> Verb? { all.first { $0.name == name } }
 
@@ -67,7 +69,7 @@ public struct Verb: Sendable {
           "direction", .choice(["up", "down"]),
           "The way the finger goes while the element is not in the list yet: `up` looks below, `down` above. Left out: `up`."),
         .may("from", .place, "Where the finger goes down, for a list whose rows keep a drag for themselves. Left out: the middle of the window."),
-      ], timeout: 30
+      ], timeout: 60
     ) { "Scroll to \($0.on)" },
     Verb(
       "drag", .ui, "Drags from one place to another.",
@@ -158,10 +160,8 @@ public struct Verb: Sendable {
 
     // MARK: The App Store
 
-    Verb("store.confirm", .store, "Buys in the App Store's sheet, and closes the message after it.", timeout: 30) { _ in
-      "Buy in the App Store's sheet"
-    },
-    Verb("store.cancel", .store, "Closes the App Store's sheet without a purchase.", timeout: 30) { _ in "Close the App Store's sheet" },
+    Verb("store.confirm", .store, "Buys in the App Store's sheet, and closes the message after it.") { _ in "Buy in the App Store's sheet" },
+    Verb("store.cancel", .store, "Closes the App Store's sheet without a purchase.") { _ in "Close the App Store's sheet" },
     Verb(
       "store.dialogs", .store, "Shows the App Store's sheets from here on, or hides them.",
       [onOrOff("`off`: a purchase goes through without a sheet.")]
@@ -180,8 +180,7 @@ public struct Verb: Sendable {
     Verb("store.stopRenewal", .store, "The customer stops the renewal of a subscription.", [product]) { "Stop the renewal of \($0.product)" },
     Verb(
       "store.expire", .store,
-      "Ends a subscription now. The step takes 16 s: StoreKit answers an app from a copy of the purchases that can be 15 s old.", [product],
-      timeout: 30
+      "Ends a subscription now. The step takes 16 s: StoreKit answers an app from a copy of the purchases that can be 15 s old.", [product]
     ) { "End \($0.product)" },
     Verb(
       "store.renewEvery", .store, "How long a subscription's period lasts from here on.",
@@ -204,7 +203,7 @@ public struct Verb: Sendable {
         .may("pending", .products, "The products that wait for a parent's answer."),
         .may("renews", .flag, "Whether a subscription renews."),
         .may("lasts", .days, "The days from a subscription's purchase to its end."),
-      ], timeout: 5
+      ]
     ) { step in
       func names(_ key: String) -> String? { step.texts(key).map { $0.isEmpty ? "nothing" : $0.map(Step.short).joined(separator: ", ") } }
       let says = [

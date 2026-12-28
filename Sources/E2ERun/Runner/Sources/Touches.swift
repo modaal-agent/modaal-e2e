@@ -53,10 +53,10 @@ extension Runner {
   }
 
   /// Touches a button of the system until it has gone, and its sheet or message with it. One that is still coming in can miss a touch.
-  /// `false`: it is still there after 10 s.
-  func close(_ button: XCUIElement) throws -> Bool {
+  /// `false`: it is still there at the end of its time.
+  func close(_ button: XCUIElement, _ timeout: Double) throws -> Bool {
     var last: CGRect?
-    return try wait(10, every: 0.1) { () -> Bool? in
+    return try wait(timeout, every: 0.1) { () -> Bool? in
       let now = look(at: button)?.frame
       defer { last = now }
       guard let now else { return true }

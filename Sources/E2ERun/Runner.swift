@@ -9,6 +9,9 @@ final class Runner {
   /// The runner does not answer any more. Another one can be started.
   struct Gone: Error { let text: String }
 
+  /// Seconds for what is no step of a test, such as the launch or a list of the elements. VoiceOver came on after 17 s on a slow Mac.
+  static let usualLimit = 60.0
+
   private let line = try? Line()
   private let program: Program
   private let isStopped: () -> Bool
@@ -40,7 +43,7 @@ final class Runner {
   /// `limit` is the most seconds the step may take. When they are over, `isHung` says whether the app is stuck. A step of an app that
   /// is not goes on for up to 70 s more: on a Mac with much to do everything takes longer, and XCTest waits up to 60 s for an app
   /// whose animations do not end. `isLast` is a step that also goes out when the run is stopped.
-  func ask(_ step: JSON, limit: Double, app: pid_t? = nil, isLast: Bool = false, isHung: () -> Bool = { true }) throws -> JSON {
+  func ask(_ step: JSON, limit: Double = usualLimit, app: pid_t? = nil, isLast: Bool = false, isHung: () -> Bool = { true }) throws -> JSON {
     guard let line else { throw Gone(text: "the runner has gone") }
     line.send(step)
     let began = ContinuousClock.now

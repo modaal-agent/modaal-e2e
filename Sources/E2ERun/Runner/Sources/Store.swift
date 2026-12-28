@@ -18,13 +18,13 @@ extension Runner {
 
     // The sheets belong to the system, and their identifiers do not follow the language.
     case "store.cancel":
-      if try !close(element(Place(["id": "dismiss", "in": "system"]), step.timeout)) { throw StepError("the sheet is still open") }
+      if try !close(element(Place(["id": "dismiss", "in": "system"]), step.timeout), step.timeout) { throw StepError("the sheet is still open") }
     case "store.confirm":
       try element(Place(["id": "pay-now", "in": "system"]), step.timeout).tap()
       // "You're all set" is an alert with one button. Until it is closed the app does not get the purchase.
       let button = springboard.alerts.buttons.firstMatch
       if try wait(step.timeout, { button.exists ? true : nil }) == nil { throw StepError("no message after the purchase") }
-      if try !close(button) { throw StepError("the message after the purchase is still open") }
+      if try !close(button, step.timeout) { throw StepError("the message after the purchase is still open") }
 
     case "store.dialogs": try session().disableDialogs = !isOn
     case "store.askToBuy": try session().askToBuyEnabled = isOn

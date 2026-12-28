@@ -3,7 +3,7 @@
   "title": "A window that was made smaller is as large as the screen again after a launch",
   "device": "ipad",
   "steps": [
-    { "do": "expect", "on": { "id": "signin.name" }, "timeout": 20 },
+    { "do": "expect", "on": { "id": "signin.name" } },
     { "do": "drag", "on": { "at": [0.992, 0.992] }, "to": { "at": [0.7, 0.7] }, "note": "Drag the window's corner" },
     { "do": "expect", "on": { "id": "window-controls:dev.modaal.e2e.sample", "in": "system" }, "note": "The window has controls" },
     { "do": "launch" },

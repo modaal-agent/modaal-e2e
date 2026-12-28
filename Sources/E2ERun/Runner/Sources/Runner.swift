@@ -59,7 +59,9 @@ final class Runner: XCTestCase {
     case "attach", "return": return try attach()
     case "home":
       XCUIDevice.shared.press(.home)
-      if try wait(5, { app.state == .runningForeground ? nil : true }) == nil { throw StepError("the app is still in front after 5 s") }
+      if try wait(step.timeout, { app.state == .runningForeground ? nil : true }) == nil {
+        throw StepError("the app is still in front after \(step.timeout.plain) s")
+      }
     case "rotate": try rotate(toLandscape: step.text("to") == "landscape")
     case "tap", "doubleTap", "press", "type", "clear", "swipe", "drag", "scrollTo": try touch(step)
     case "expect": try expect(step)
@@ -118,7 +120,7 @@ final class Runner: XCTestCase {
   /// purchase, which keeps the purchase from the app until it is closed.
   private func clean() {
     turnVoiceOverOff()
-    for button in [springboard.buttons.with(id: "dismiss"), springboard.alerts.buttons.firstMatch] where button.exists { _ = try? close(button) }
+    for button in [springboard.buttons.with(id: "dismiss"), springboard.alerts.buttons.firstMatch] where button.exists { _ = try? close(button, 10) }
     issue = nil
     store?.resetToDefaultState()
     store?.clearTransactions()
@@ -160,7 +162,7 @@ struct Step {
   init(_ fields: [String: Any]) { self.fields = fields }
 
   var verb: String { fields["do"] as? String ?? "" }
-  var timeout: Double { number("timeout") ?? 10 }
+  var timeout: Double { number("timeout") ?? 30 }
   func text(_ key: String) -> String? { fields[key] as? String }
   func number(_ key: String) -> Double? { fields[key] as? Double }
   func flag(_ key: String) -> Bool { fields[key] as? Bool ?? false }

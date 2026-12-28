@@ -39,7 +39,7 @@ final class Session {
   func start() throws {
     guard runner == nil else { return }
     runner = try startRunner()
-    if !isAttached { _ = try? runner?.ask(["do": "clean"], limit: 30) }
+    if !isAttached { _ = try? runner?.ask(["do": "clean"]) }
   }
 
   /// Brings the app to the test's first step. The order matters: an app asks the App Store for its products as it starts, so the
@@ -55,7 +55,7 @@ final class Session {
       store.merging(["do": "store.start", "config": .string(test.storekit?.path ?? "")]) { $1 }
     }
     if let store, simulator.container(app.bundle) != nil, simulator.storeFolder(app.bundle) == nil {
-      _ = try ask(.object(store), limit: 30)  // `install` watches the app's folder go, so there has to be one.
+      _ = try ask(.object(store))  // `install` watches the app's folder go, so there has to be one.
     }
     try simulator.install(app)
     // In the order of their names `all` comes first, so the others count beside it.
@@ -66,9 +66,9 @@ final class Session {
     if look != appearance { try simulator.look(look) }
     appearance = look
     let orientation = test.launch["orientation"]?.string ?? app.orientation(on: simulator.device)
-    _ = try ask(["do": "rotate", "to": .string(orientation)], limit: 30)
+    _ = try ask(["do": "rotate", "to": .string(orientation)])
     if let store {
-      _ = try ask(.object(store), limit: 30)
+      _ = try ask(.object(store))
       if simulator.storeFolder(app.bundle) == nil {
         throw Failure(text: "StoreKit testing does not work on the \(simulator.system) simulator. Install a newer iOS simulator in Xcode")
       }
@@ -85,17 +85,17 @@ final class Session {
     }
     var picture: String?, elements: String?
     if failed, !isStopped(), let runner {
-      if let found = try? runner.ask(["do": "elements"], limit: 60, isLast: true), found["ok"] == true {
+      if let found = try? runner.ask(["do": "elements"], isLast: true), found["ok"] == true {
         let screen: JSON = ["app": found["app"] ?? [], "system": found["system"] ?? []]
         elements = "elements.json"
         try? screen.text(indented: true).write(to: folder.appending(path: "elements.json"), atomically: true, encoding: .utf8)
       }
-      let taken = try? runner.ask(["do": "screenshot", "path": .string(folder.appending(path: "failed.png").path)], limit: 30, isLast: true)
+      let taken = try? runner.ask(["do": "screenshot", "path": .string(folder.appending(path: "failed.png").path)], isLast: true)
       if taken?["ok"] == true { picture = "failed.png" }
     }
     // An app that ran before the run keeps its screen, and what the system shows over it.
     if !isAttached || isVoiceOverOn {
-      do { _ = try runner?.ask(["do": isAttached ? "voiceOver.off" : "clean"], limit: 30, isLast: true) } catch { leaveRunner() }
+      do { _ = try runner?.ask(["do": isAttached ? "voiceOver.off" : "clean"], isLast: true) } catch { leaveRunner() }
     }
     if !isAttached { simulator.end(app.bundle) }
     return (picture, elements)
@@ -199,13 +199,13 @@ final class Session {
   private func attach() throws {
     if pid == nil { pid = simulator.process(of: app.bundle) }
     guard let pid else { throw Failure(text: "the app does not run") }
-    let seen = try ask(["do": "attach"], limit: 60, app: pid)["pid"]?.number
+    let seen = try ask(["do": "attach"], app: pid)["pid"]?.number
     if let seen, pid_t(seen) != pid { throw Failure(text: "XCTest launched the app again: its process is \(seen.plain), and simctl's was \(pid)") }
   }
 
   private func turnVoiceOver(on: Bool) throws {
     if on { try giveVoiceOverItsLanguage() }
-    _ = try ask(["do": on ? "voiceOver.on" : "voiceOver.off"], limit: 30)
+    _ = try ask(["do": on ? "voiceOver.on" : "voiceOver.off"])
     isVoiceOverOn = on
   }
 
@@ -243,7 +243,7 @@ final class Session {
   private func compareStore(_ step: Step) throws {
     let began = ContinuousClock.now
     while true {
-      let rows = try ask(["do": "store.transactions"], limit: 30)["transactions"]?.array ?? []
+      let rows = try ask(["do": "store.transactions"])["transactions"]?.array ?? []
       guard let wrong = Purchases(rows, at: Date()).difference(from: step.fields) else { return }
       if began.passed > step.timeout { throw Failure(text: wrong) }
       usleep(250_000)
@@ -264,7 +264,7 @@ final class Session {
     }
   }
 
-  private func ask(_ message: JSON, limit: Double, app: pid_t? = nil) throws -> JSON {
+  private func ask(_ message: JSON, limit: Double = Runner.usualLimit, app: pid_t? = nil) throws -> JSON {
     let answer = try reply(message, limit: limit, app: app)
     if answer["ok"] != true { throw Failure(text: answer["error"]?.string ?? "the runner did not say why") }
     return answer

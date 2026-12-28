@@ -27,7 +27,7 @@ public enum Reference {
       text += "\n## \(title)\n\n\(form.about)\n\n" + list(form.fields, form.oneOf)
     }
     text += "\n## A step\n\n`do` names what the step does. Every step but `use` may have these keys too:\n\n" + list(Form.everyStep.fields, [])
-    text += "\nA step waits \(Verb.usualTimeout.plain) s for what it needs, or what is named below. For an element of the system or of another app it waits 30 s.\n"
+    text += "\nA step waits \(Verb.usualTimeout.plain) s for what it needs, or what is named below.\n"
     text += "\n## An element, or a place\n\nThe value of `on`, `to` and `from`. An element has an `id` or a `label`. A place can have `at` too, or alone.\n\n"
     text += place.map { "- `\($0)`: \($1)\n" }.joined()
     for driver in Verb.Driver.allCases {

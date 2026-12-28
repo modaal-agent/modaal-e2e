@@ -44,10 +44,10 @@ place in it. `e2e check first-start` also prints the steps of that test as sente
   "about": "In May the screen came at each start, because its flag was written to a folder that iOS empties",
   "launch": { "arguments": ["-ShowWelcome", "YES"], "language": "de", "region": "DE", "permissions": { "photos": "grant" } },
   "steps": [
-    { "do": "expect", "on": { "id": "welcome.title" }, "text": "Willkommen", "timeout": 20 },
+    { "do": "expect", "on": { "id": "welcome.title" }, "text": "Willkommen" },
     { "do": "tap", "on": { "id": "welcome.continue" } },
     { "do": "launch", "arguments": [] },
-    { "do": "expect", "on": { "id": "home.play" }, "timeout": 20 }
+    { "do": "expect", "on": { "id": "home.play" } }
   ]
 }
 ```
@@ -93,8 +93,8 @@ of the two.
 
 ## Waiting
 
-**Each step waits for what it needs**, so a test holds few times. A step waits up to 10 s; `timeout` changes that. The first
-`expect` after a start often needs `"timeout": 20`.
+**Each step waits for what it needs**, so a test holds few times. A step waits up to 30 s; `timeout` changes that, such as for a download
+that takes longer.
 
 - **A touch** waits until the element is there, stands still, and lies on the screen, and until the screen takes touches. So no
   step is needed between a touch and the next one, also when a screen slides in between.
@@ -211,7 +211,7 @@ names the `.storekit` file. Nothing is charged, and no Apple Account is needed. 
   "store": { "config": "../Shop.storekit" },
   "steps": [
     { "do": "store.renewEvery", "seconds": 30 },
-    { "do": "tap", "on": { "id": "paywall.monthly" }, "timeout": 20 },
+    { "do": "tap", "on": { "id": "paywall.monthly" } },
     { "do": "expect", "on": { "id": "home.access" }, "value": "subscribed" },
     { "do": "store.expect", "owned": ["com.example.shop.monthly"], "renews": true },
     { "do": "store.stopRenewal", "product": "com.example.shop.monthly" },

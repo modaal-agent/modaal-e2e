@@ -26,9 +26,8 @@ public struct Step: Sendable {
   /// Whether it touches the app or looks at it, not at the system or another app.
   public var isInApp: Bool { [.ui, .voiceOver].contains(verb.driver) && fields["front"] == nil && fields["on"]?["in"] == nil }
 
-  /// Seconds the step waits. The system's own sheets and other apps take longer to come than a screen of the app: 9 s and more
-  /// for the App Store's first sheet after the simulator's start.
-  public var timeout: Double { fields["timeout"]?.number ?? (fields["on"]?["in"] == nil ? verb.timeout : max(verb.timeout, 30)) }
+  /// Seconds the step waits.
+  public var timeout: Double { fields["timeout"]?.number ?? verb.timeout }
 
   // MARK: Words for the sentences
 
