@@ -7,20 +7,23 @@ extension Runner {
   /// The element, once it is there and stands still, and for a touch once its middle is on the screen and the screen takes touches.
   /// A bar can wait above the screen before it comes down, and a card slides in: a touch sent to where its button was misses it. So the
   /// element's frame has to be the same twice, 0.1 s apart, or 3 s have to pass.
+  ///
+  /// The window is measured at each look too. On an iPhone Duo it grows out of the app's icon for up to 0.5 s after the app came to the
+  /// front, while the app's elements have their final places already. On a busy Mac its first frame had no element in it (iOS 27.2).
   func element(_ place: Place, _ timeout: Double, isTouched: Bool = true) throws -> XCUIElement {
-    let found = find(place), window = (place.app == nil ? window : root(place.app)).frame
+    let found = find(place), window = place.app == nil ? window : root(place.app)
     var last: CGRect?, since: Date?, problem = ""
     let frame = try wait(timeout, every: 0.1) { () -> CGRect? in
       let now = look(at: found)?.frame
       defer { last = now }
       guard let now else { problem = "not there"; return nil }
-      guard !isTouched || window.contains(now.middle) else { problem = "off the screen"; return nil }
+      guard !isTouched || window.frame.contains(now.middle) else { problem = "off the screen"; return nil }
       since = since ?? Date()
       problem = "still moving"
       return now == last || Date().timeIntervalSince(since!) > 3 ? now : nil
     }
     guard let frame else { throw StepError("\(problem) after \(timeout.plain) s") }
-    if place.app == nil { try screenSettled(around: frame.intersection(window)) }
+    if place.app == nil { try screenSettled(around: frame.intersection(window.frame)) }
     return found
   }
 

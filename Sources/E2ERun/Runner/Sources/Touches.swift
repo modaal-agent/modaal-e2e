@@ -102,7 +102,8 @@ extension Runner {
   /// the list's edge. At 350 points a second a list moves as far as the finger. At XCTest's default, 500, it runs on, past a row that
   /// it has not shown yet.
   private func scroll(to place: Place, up: Bool, from: Place?, _ timeout: Double) throws {
-    let element = find(place), window = window, frame = window.frame, end = Date(timeIntervalSinceNow: timeout)
+    let element = find(place), window = window, end = Date(timeIntervalSinceNow: timeout)
+    var frame = window.frame
     let start = from.map(position).map { CGVector(dx: ($0.x - frame.minX) / frame.width, dy: ($0.y - frame.minY) / frame.height) }
     var last: CGRect?, stuck = 0
     while Date() < end {
@@ -110,6 +111,7 @@ extension Runner {
       let most = start == nil ? 0.6 : 0.4
       var way = up ? most : -most
       if let now = look(at: element)?.frame {
+        frame = window.frame
         let height = (now.midY - frame.minY) / frame.height
         stuck = now == last ? stuck + 1 : 0
         if (0.2...0.8).contains(height) || stuck == 3 { break }
@@ -122,6 +124,6 @@ extension Runner {
       try rest(0.1)
     }
     guard let last = look(at: element) else { throw StepError("not found after scrolling for \(timeout.plain) s") }
-    if !frame.contains(last.frame.middle) { throw StepError("still off the screen after scrolling") }
+    if !window.frame.contains(last.frame.middle) { throw StepError("still off the screen after scrolling") }
   }
 }
