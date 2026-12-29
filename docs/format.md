@@ -183,7 +183,8 @@ A file of the same name replaces the package's test.
 - `shared/touch.ipad.json` takes the place of `shared/touch.json` on an iPad. The same goes for `.iphone.json`.
 
 An app that allows only one orientation starts in it. For another app, `launch.orientation` says how the device is held, and the
-step `rotate` turns it. An iPhone Duo's simulator does not turn: neither XCTest nor `devicectl` turns it (Xcode 27.2).
+step `rotate` turns it. An iPhone Duo's simulator turns with iOS 27.3. With iOS 27.2 it stays upright, and the next check of a test
+that turns it fails.
 
 On an iPad the app's window is made as large as the screen at each launch, and when `--attach` takes an app that runs. iPadOS opens an
 app as large as the last one was, so one test could change the size for all after it.

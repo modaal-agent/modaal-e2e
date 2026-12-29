@@ -105,15 +105,15 @@ that failed there are also the screen at that moment and a list of its elements.
 
 ## On CI
 
-GitHub's `xcode-27` runner has Xcode 27 and simulators with iOS 27. No version of `e2e` is released yet, so these steps, after the
-checkout, take the newest state of `main`:
+GitHub's `xcode-27` runner has Xcode 27 and simulators with iOS 27. These steps go after the checkout. They take the newest version
+of `e2e`; `download/0.1.1` in place of `latest/download` stays with one version.
 
 ```yaml
 - name: e2e
   run: |
-    git clone --depth 1 https://github.com/modaal-agent/modaal-e2e.git "$RUNNER_TEMP/modaal-e2e"
-    swift build -c release --package-path "$RUNNER_TEMP/modaal-e2e"
-    echo "$RUNNER_TEMP/modaal-e2e/.build/release" >> "$GITHUB_PATH"
+    curl -fsSL -o "$RUNNER_TEMP/e2e.zip" https://github.com/modaal-agent/modaal-e2e/releases/latest/download/e2e-macos-arm64.zip
+    unzip -q "$RUNNER_TEMP/e2e.zip" e2e -d "$RUNNER_TEMP/bin"
+    echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 - name: Simulator
   run: |
     udid=$(xcrun simctl create Tests "iPhone 17")
