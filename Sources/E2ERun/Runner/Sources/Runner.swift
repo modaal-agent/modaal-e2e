@@ -58,7 +58,8 @@ final class Runner: XCTestCase {
     switch step.verb {
     case "attach", "return": return try attach()
     case "home":
-      XCUIDevice.shared.press(.home)
+      // Not `XCUIDevice.shared.press(.home)`, which does nothing on an iPhone Duo's simulator (iOS 27.2).
+      springboard.activate()
       if try wait(step.timeout, { app.state == .runningForeground ? nil : true }) == nil {
         throw StepError("the app is still in front after \(step.timeout.plain) s")
       }

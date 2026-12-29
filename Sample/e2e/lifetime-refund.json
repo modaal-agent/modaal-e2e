@@ -14,7 +14,7 @@
     { "do": "store.expect", "owned": ["${lifetime}"] },
     { "do": "tap", "on": { "id": "home.play" } },
     { "do": "expect", "on": { "id": "game.ball" } },
-    { "do": "tap", "on": { "label": "Back" } },
+    { "do": "tap", "on": { "id": "BackButton" } },
     { "do": "store.refund", "product": "${lifetime}" },
     { "do": "expect", "on": { "id": "home.access" }, "value": "none" },
     { "do": "store.expect", "owned": [] },

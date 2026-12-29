@@ -5,6 +5,7 @@
 - On an iPhone Duo a step could wait 30 s for an element that was on the screen, and fail with "off the screen". The app's window
   grows for up to half a second after the app came to the front, and the step measured it once, at its start. Now it measures the
   window at each look.
+- `home` goes to the Home Screen on an iPhone Duo too. There the app stayed in front, and the step failed after 35 s.
 
 ## 0.1.0 (2026-12-29)
 
