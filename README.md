@@ -36,14 +36,25 @@ A Mac with Xcode 27 and a simulator with iOS 27. With Xcode 26.6 and iOS 26.5 th
 
 ## Install
 
+On a Mac with Apple silicon:
+
+```sh
+curl -fsSLO https://github.com/modaal-agent/modaal-e2e/releases/latest/download/e2e-macos-arm64.zip
+unzip e2e-macos-arm64.zip e2e
+```
+
+Move `e2e` to a folder of your `PATH`. Take it with `curl`: the file is not notarized, and macOS refuses to start such a file after a
+download in a browser.
+
+Or build it from its source, with the command then in `.build/release/e2e`:
+
 ```sh
 git clone https://github.com/modaal-agent/modaal-e2e.git
 cd modaal-e2e
 swift build -c release
 ```
 
-Copy `.build/release/e2e` to a folder of your `PATH`. The runner's source is inside that file. Your Xcode builds it at the first
-run, which takes about 10 s.
+The runner's source is inside the command. Your Xcode builds it at the first run, which takes about 10 s.
 
 ## Try it on the sample
 

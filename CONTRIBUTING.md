@@ -51,3 +51,6 @@ CI runs the same, the sample on an iPhone and on an iPad: `.github/workflows/ci.
 
 A version is a tag `MAJOR.MINOR.PATCH`. `e2e --version` prints it from `Sources/e2e/main.swift`. The format has a version of its own,
 `e2e/1.0`: a test of a newer minor version can hold a step that an older command does not know, and the command then says so.
+
+To publish one, set it in `main.swift`, write its day into the changelog's heading, and push both to `main`. When CI has passed, push the
+tag. `.github/workflows/release.yml` then makes the release, with the archive that `scripts/archive.sh` writes.

@@ -1,0 +1,42 @@
+name: Release
+
+# Publishes the command for a pushed tag, so that nobody has to compile it: `e2e` for a Mac with Apple silicon, the only one that
+# Xcode 27 runs on, and the archive's checksum. The version is checked first: the tag, `e2e --version` and the changelog name the same.
+
+on:
+  push:
+    # 0.1.0, not v0.1.0.
+    tags: ["[0-9]*.[0-9]*.[0-9]*"]
+
+permissions:
+  contents: read
+
+env:
+  # The runner's image has it beside its default, 27.1.
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  command:
+    name: Command
+    runs-on: xcode-27
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the version
+        run: |
+          grep -x "let version = \"$GITHUB_REF_NAME\"" Sources/e2e/main.swift
+          grep -E "^## $GITHUB_REF_NAME \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$" CHANGELOG.md
+      - run: swift test
+      - run: scripts/archive.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The changelog's part on this version.
+          awk -v head="## $GITHUB_REF_NAME (" 'index($0, "## ") == 1 { on = index($0, head) == 1; next } on' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" .build/archive/e2e-macos-arm64.zip .build/archive/e2e-macos-arm64.zip.sha256 \
+            --verify-tag --title "e2e $GITHUB_REF_NAME" --notes-file notes.md
