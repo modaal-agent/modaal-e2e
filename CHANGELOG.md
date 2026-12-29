@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-29)
 
 - On an iPhone Duo a step could wait 30 s for an element that was on the screen, and fail with "off the screen". The app's window
   grows for up to half a second after the app came to the front, and the step measured it once, at its start. Now it measures the
