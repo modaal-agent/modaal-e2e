@@ -908,7 +908,7 @@
               "type" : "boolean"
             },
             "says" : {
-              "description" : "What it said last, in full.",
+              "description" : "What it said last, in full. The app's name can stand before it.",
               "type" : "string"
             },
             "timeout" : {

@@ -24,13 +24,18 @@ extension Runner {
       var said = ""
       let isSaid = try wait(step.timeout, every: 0.1) { () -> Bool? in
         said = (try? service.currentSpeech().utterance) ?? said
-        if let words = step.text("says") { return said == words ? true : nil }
+        if let words = step.text("says") { return said == words || isAfterAppName(words, said) ? true : nil }
         return said.range(of: step.text("matches") ?? "", options: .regularExpression) == nil ? nil : true
       }
       if isSaid == nil { throw StepError("VoiceOver last said “\(said)”") }
     default: return ["reads": try read(service, step.timeout)]
     }
     return [:]
+  }
+
+  /// VoiceOver names the app when it comes into it, at times in one utterance with the element it goes to.
+  private func isAfterAppName(_ words: String, _ said: String) -> Bool {
+    said.hasSuffix(" \(words)") && said == "\(app.label) \(words)"
   }
 
   /// What VoiceOver says from the app's first element on the screen to its last.

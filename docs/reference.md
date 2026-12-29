@@ -204,9 +204,9 @@ Turns VoiceOver off.
 
 ### `voiceOver.expect`
 
-Waits until VoiceOver has said it: where it went after a screen came or changed.
+Waits until VoiceOver has said it: where it went after a screen came or changed. Waits 90 s.
 
-- `says` (text, one of `says` and `matches` is needed): What it said last, in full.
+- `says` (text, one of `says` and `matches` is needed): What it said last, in full. The app's name can stand before it.
 - `matches` (regular expression, one of `says` and `matches` is needed): A regular expression that is found in it.
 
 ## The app

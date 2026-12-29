@@ -93,8 +93,8 @@ of the two.
 
 ## Waiting
 
-**Each step waits for what it needs**, so a test holds few times. A step waits up to 30 s, and up to 90 s
-for the system, the App Store's sheet or another app. `timeout` changes that, such as for a download that takes longer.
+**Each step waits for what it needs**, so a test holds few times. A step waits up to 30 s, and up to 90 s for the system, the App
+Store's sheet, VoiceOver's words or another app. `timeout` changes that, such as for a download that takes longer.
 
 - **A touch** waits until the element is there, stands still, and lies on the screen, and until the screen takes touches. So no
   step is needed between a touch and the next one, also when a screen slides in between.
@@ -256,6 +256,9 @@ test. While it is on, `tap` and `type` go on working; the app gets an ordinary t
 ```json
 { "do": "voiceOver.expect", "says": "Premium Heading" }
 ```
+
+When VoiceOver comes into the app, as after a launch, it says the app's name, at times in one utterance with the element it goes to:
+"Sample Premium Heading". `says` takes the words with the name before them too.
 
 On an iPad an app can have a window. The window's own controls are left out, so a list is the same on an iPhone and an iPad. The
 system's announcements, such as "Keyboard visible", can come between the elements, so a list that differs is read a second time.

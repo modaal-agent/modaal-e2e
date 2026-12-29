@@ -32,7 +32,7 @@ public struct Verb: Sendable {
   /// Long enough for a slow Mac in a simulator's first minutes: there an app heard of a purchase after 12 s (iOS 27.2).
   public static let usualTimeout = 30.0
   /// For what goes through many elements, and for what comes from outside the app. The App Store's first sheet on a new simulator starts
-  /// processes of its own: 9 to 21 s on one Mac, 17 to over 30 s on GitHub's.
+  /// processes of its own: 9 to 21 s on one Mac, 17 to over 30 s on GitHub's. VoiceOver can say nothing for its first minute.
   public static let longTimeout = 90.0
 
   public static func named(_ name: String) -> Verb? { all.first { $0.name == name } }
@@ -133,9 +133,9 @@ public struct Verb: Sendable {
     Verb(
       "voiceOver.expect", .voiceOver, "Waits until VoiceOver has said it: where it went after a screen came or changed.",
       [
-        .may("says", .text, "What it said last, in full."),
+        .may("says", .text, "What it said last, in full. The app's name can stand before it."),
         .may("matches", .pattern, "A regular expression that is found in it."),
-      ], oneOf: [["says", "matches"]]
+      ], oneOf: [["says", "matches"]], timeout: longTimeout
     ) { "VoiceOver says “\($0.has("says") ? $0.text("says") : $0.text("matches"))”" },
 
     // MARK: The app
