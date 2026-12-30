@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-30)
 
 - A step that looks into the app while the app is in the background fails with "the app is in the background" once its time is over.
   It took about 100 s, whatever its `timeout`, because XCTest waits that long for an app that iOS has suspended.
