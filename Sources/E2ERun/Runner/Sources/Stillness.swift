@@ -14,6 +14,7 @@ extension Runner {
     let found = find(place), window = place.app == nil ? window : root(place.app)
     var last: CGRect?, since: Date?, problem = ""
     let frame = try wait(timeout, every: 0.1) { () -> CGRect? in
+      guard place.app != nil || isInFront else { problem = Runner.isAway; return nil }
       let now = look(at: found)?.frame
       defer { last = now }
       guard let now else { problem = "not there"; return nil }

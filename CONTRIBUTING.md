@@ -30,7 +30,7 @@ CI runs the same, the sample on an iPhone and on an iPad: `.github/workflows/ci.
 | `Sources/E2ERun/Runner` | the runner: an Xcode project with one UI test, which performs the steps. `e2e` holds its files and writes them to its cache |
 | `Sources/e2e` | the command: its arguments and what it prints |
 | `Tests/E2ETests` | the package's tests. `Stage.swift` stands in for the simulator, Xcode and the runner |
-| `Sample` | the sample app, its tests in `e2e`, and in `failing` five that show failures |
+| `Sample` | the sample app, its tests in `e2e`, and in `failing` six that show failures |
 | `Schema`, `docs` | the JSON schema and the documents |
 
 ## Rules

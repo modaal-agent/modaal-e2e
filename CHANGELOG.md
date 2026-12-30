@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A step that looks into the app while the app is in the background fails with "the app is in the background" once its time is over.
+  It took about 100 s, whatever its `timeout`, because XCTest waits that long for an app that iOS has suspended.
+
 ## 0.1.1 (2026-12-29)
 
 - On an iPhone Duo a step could wait 30 s for an element that was on the screen, and fail with "off the screen". The app's window

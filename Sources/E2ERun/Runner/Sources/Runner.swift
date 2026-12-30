@@ -67,8 +67,12 @@ final class Runner: XCTestCase {
     case "tap", "doubleTap", "press", "type", "clear", "swipe", "drag", "scrollTo": try touch(step)
     case "expect": try expect(step)
     case "screenshot": try takePicture(step)
-    case "elements": return ["app": elements(of: app), "system": elements(of: springboard)]
-    case "audit": return ["issues": try audit(step.timeout)]
+    case "elements":
+      if app.state == .notRunning { throw StepError("the app does not run") }
+      return ["app": isInFront ? elements(of: app) : [], "system": elements(of: springboard)]
+    case "audit":
+      try comesToFront(step.timeout)
+      return ["issues": try audit(step.timeout)]
     case "clean": clean()
     case "stop", "quit": break
     case let verb where verb.hasPrefix("store."): return try perform(store: step)
@@ -129,6 +133,19 @@ final class Runner: XCTestCase {
     store = nil
   }
 
+  // MARK: The front
+
+  /// Whether the app can be asked for its elements. iOS suspends an app 0.3 s after it left the front, and XCTest then waits for an
+  /// answer for about 100 s (iOS 27.2).
+  var isInFront: Bool { app.state == .runningForeground }
+
+  /// Waits for the app, for a step that asks for its window first.
+  func comesToFront(_ timeout: Double) throws {
+    if try wait(timeout, { isInFront ? true : nil }) == nil { throw StepError("\(Runner.isAway) after \(timeout.plain) s") }
+  }
+
+  static let isAway = "the app is in the background"
+
   // MARK: Time
 
   /// Looks until `look` gives a value. `nil`: it gave none in time. XCTest's own waiting functions look once a second, the first
@@ -183,6 +200,8 @@ struct Step {
   func number(_ key: String) -> Double? { fields[key] as? Double }
   func flag(_ key: String) -> Bool { fields[key] as? Bool ?? false }
   func place(_ key: String) -> Place? { (fields[key] as? [String: Any]).map(Place.init) }
+  /// Whether every place it touches is in the app.
+  var isInApp: Bool { ["on", "to", "from"].allSatisfy { place($0)?.app == nil } }
 }
 
 /// An element, a point of the app's window, or a point of an element.

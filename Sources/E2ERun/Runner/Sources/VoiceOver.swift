@@ -35,7 +35,7 @@ extension Runner {
 
   /// VoiceOver names the app when it comes into it, at times in one utterance with the element it goes to.
   private func isAfterAppName(_ words: String, _ said: String) -> Bool {
-    said.hasSuffix(" \(words)") && said == "\(app.label) \(words)"
+    said.hasSuffix(" \(words)") && isInFront && said == "\(app.label) \(words)"
   }
 
   /// What VoiceOver says from the app's first element on the screen to its last.

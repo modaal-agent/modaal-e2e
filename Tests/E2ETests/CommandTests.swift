@@ -22,13 +22,14 @@ import Testing
     let all = try e2e("check", "--tests", "\(Self.sample)/failing")
     #expect(all.status == 0)
     #expect(all.text == """
+      app-in-the-background      Fails: a step looks into the app while it is in the background
       crash                      Fails: the app ends in a step
       crash-in-an-optional-step  Fails: the app ends in a step that may fail
       hang                       Fails: the app stops answering in a step
       works-after-the-others     Passes: the runner goes on after the tests before it
       wrong-text                 Fails: the greeting names another person
 
-      5 tests, no errors
+      6 tests, no errors
 
       """)
 
@@ -83,8 +84,8 @@ import Testing
     (["check", "--tests", "/none"], "e2e: there is no folder /none: name the folder of the tests with --tests"),
     (["check", "--tests", "\(sample)/LICENSE"], "e2e: there is no folder \(sample)/LICENSE: name the folder of the tests with --tests"),
     (["check", "--tests", "\(sample)/failing", "\(sample)/e2e/hang.json"],
-      "e2e: there is no test \(sample)/e2e/hang.json in \(sample)/failing. The tests: crash, crash-in-an-optional-step, hang, works-after-the-others, wrong-text"),
-    (["check", "--tests", "\(sample)/failing", "x"], "e2e: there is no test x in \(sample)/failing. The tests: crash, crash-in-an-optional-step, hang, works-after-the-others, wrong-text"),
+      "e2e: there is no test \(sample)/e2e/hang.json in \(sample)/failing. The tests: app-in-the-background, crash, crash-in-an-optional-step, hang, works-after-the-others, wrong-text"),
+    (["check", "--tests", "\(sample)/failing", "x"], "e2e: there is no test x in \(sample)/failing. The tests: app-in-the-background, crash, crash-in-an-optional-step, hang, works-after-the-others, wrong-text"),
     (["run"], "e2e: name a booted simulator with --udid: xcrun simctl list devices booted"),
     (["run", "--udid", "x"], "e2e: name the app with --app, or the one that runs with --attach"),
     (["run", "--udid", "x", "--app", "x", "--pictures", "gif"], "e2e: --pictures is png or jpeg"),

@@ -279,8 +279,11 @@ the app does not answer for 15 s, as on a busy Mac; the command then asks for it
 { "do": "return" }
 ```
 
-`home` goes to the Home Screen and `return` comes back to the app. `open` opens a link as another app would, for a link that your
-app handles. After the step `end` the link starts the app, and what the app prints from there on is not in `app.log`.
+`home` goes to the Home Screen and `return` comes back to the app. iOS stops an app in the background, so a step that looks into the
+app waits until it is in front again, and fails with “the app is in the background” when it does not come.
+
+`open` opens a link as another app would, for a link that your app handles. After the step `end` the link starts the app, and what the
+app prints from there on is not in `app.log`.
 
 The first time that a link of a scheme opens an app, the system asks “Open in “App”?”. A simulator keeps the answer, also when the
 app is installed anew, so the question comes on a new simulator only:

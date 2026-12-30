@@ -1,3 +1,4 @@
+app-in-the-background | failed | step 2, signin.name is there: the app is in the background | picture | elements
 crash | failed | step 3, Tap home.play: the app ended … s into the step | picture
 crash-in-an-optional-step | failed | step 3, Tap home.play: the app ended … s into the step | picture
 hang | failed | step 3, Tap home.play: the app did not answer for … s | picture | stack

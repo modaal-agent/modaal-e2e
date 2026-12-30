@@ -15,6 +15,10 @@ extension Runner {
     let element = find(place), isGone = step.flag("gone"), stays = step.number("stays") ?? 0
     var isThere = false, wrong: String?
     func isMet() -> Bool {
+      guard place.app != nil || isInFront else {
+        wrong = Runner.isAway
+        return false
+      }
       let seen = look(at: element)
       (isThere, wrong) = (seen != nil, isGone ? nil : seen.flatMap { difference($0, step) })
       return isThere != isGone && wrong == nil

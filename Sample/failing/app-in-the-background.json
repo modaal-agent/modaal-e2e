@@ -1,0 +1,8 @@
+{
+  "schema": "e2e/1.0",
+  "title": "Fails: a step looks into the app while it is in the background",
+  "steps": [
+    { "do": "home" },
+    { "do": "expect", "on": { "id": "signin.name" }, "timeout": 5 }
+  ]
+}

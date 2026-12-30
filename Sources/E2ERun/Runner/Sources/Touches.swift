@@ -6,6 +6,7 @@ import XCTest
 extension Runner {
   func touch(_ step: Step) throws {
     let place = step.place("on"), timeout = step.timeout
+    if step.isInApp { try comesToFront(timeout) }
     switch step.verb {
     case "swipe":
       swipe(try place.map { try element($0, timeout, isTouched: false) } ?? window, step.text("direction") ?? "up")
@@ -102,7 +103,7 @@ extension Runner {
   /// the list's edge. At 350 points a second a list moves as far as the finger. At XCTest's default, 500, it runs on, past a row that
   /// it has not shown yet.
   private func scroll(to place: Place, up: Bool, from: Place?, _ timeout: Double) throws {
-    let element = find(place), window = window, end = Date(timeIntervalSinceNow: timeout)
+    let element = find(place), window = place.app == nil ? window : root(place.app), end = Date(timeIntervalSinceNow: timeout)
     var frame = window.frame
     let start = from.map(position).map { CGVector(dx: ($0.x - frame.minX) / frame.width, dy: ($0.y - frame.minY) / frame.height) }
     var last: CGRect?, stuck = 0
