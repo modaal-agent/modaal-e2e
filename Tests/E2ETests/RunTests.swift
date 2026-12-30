@@ -234,6 +234,41 @@ import Testing
     #expect(stage.calls.filter { $0.contains("reads") }.count == 3)
   }
 
+  private static let bothWays = [
+    "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft"]
+  ]
+
+  /// The step that turns the device has the warning. When the test itself says how the device is held, its first step has it.
+  @Test func anAppThatDoesNotTurnIsNoted() throws {
+    let stage = try Stage(info: Self.bothWays)
+    defer { stage.remove() }
+    let turn: JSON = ["do": "rotate", "to": "landscape"], note = "The app did not turn with the device."
+    try stage.test("1", [tap("home.play"), turn, tap("home.play")])
+    try stage.test("2", [tap("warns"), tap("home.play")], ["launch": ["orientation": "landscape"]])
+    func warnings() throws -> [[[String]]] { try stage.perform().results.tests.map { $0.steps.map { $0.warnings ?? [] } } }
+    #expect(try warnings() == [[[], [], []], [["The audio session is activated on the main thread."], []]])
+    try stage.write("", to: "no-turn")
+    #expect(try warnings() == [[[], [note], []], [[note, "The audio session is activated on the main thread."], []]])
+  }
+
+  @Test func anAppThatAllowsOneWayNeedNotTurn() throws {
+    let stage = try Stage(info: ["UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]])
+    defer { stage.remove() }
+    try stage.write("", to: "no-turn")
+    try stage.test("1", [["do": "rotate", "to": "landscape"]], ["launch": ["orientation": "landscape"]])
+    #expect(try stage.perform().results.tests[0].steps[0].warnings == nil)
+  }
+
+  @Test(arguments: [
+    ("iOS-27-2", "This simulator does not turn. An iPhone Duo's turns with iOS 27.3 and later."), ("iOS-27-3", "The app did not turn with the device."),
+  ]) func aSimulatorThatDoesNotTurnIsNamed(_ runtime: String, _ note: String) throws {
+    let stage = try Stage(model: "iPhone Duo", runtime: runtime, info: Self.bothWays)
+    defer { stage.remove() }
+    try stage.write("", to: "no-turn")
+    try stage.test("1", [["do": "rotate", "to": "landscape"]])
+    #expect(try stage.perform().results.tests[0].steps[0].warnings == [note])
+  }
+
   @Test func aStepAfterTheAppsEndNamesIt() throws {
     let stage = try Stage()
     defer { stage.remove() }

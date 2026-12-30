@@ -76,6 +76,7 @@ struct Printer {
       let mark = switch step.state { case .passed: Printer.green("✓"); case .failed: Printer.red("✗"); case .ignored: Printer.gray("–") }
       Swift.print("  \(group == nil ? "" : "  ")\(mark) \(step.says)  \(Printer.gray("\(step.seconds.plain) s"))")
       if let error = step.error { Swift.print("      \(step.state == .failed ? Printer.red(error) : Printer.gray(error))") }
+      for warning in step.warnings ?? [] { Swift.print("      \(Printer.yellow("warning")): \(warning)") }
     case .ended(let test):
       switch test.state {
       case .passed: Swift.print("  \(Printer.green("passed")) in \(test.seconds.plain) s")

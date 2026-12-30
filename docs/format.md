@@ -183,8 +183,9 @@ A file of the same name replaces the package's test.
 - `shared/touch.ipad.json` takes the place of `shared/touch.json` on an iPad. The same goes for `.iphone.json`.
 
 An app that allows only one orientation starts in it. For another app, `launch.orientation` says how the device is held, and the
-step `rotate` turns it. An iPhone Duo's simulator turns with iOS 27.3. With iOS 27.2 it stays upright, and the next check of a test
-that turns it fails.
+step `rotate` turns it. When the app did not turn with the device, the step passes with a warning in the results, because one screen
+of an app can allow less than the others. The warning for `launch.orientation` is at the first step. An iPhone Duo's simulator turns
+with iOS 27.3 and later; with iOS 27.2 it stays upright.
 
 On an iPad the app's window is made as large as the screen at each launch, and when `--attach` takes an app that runs. iPadOS opens an
 app as large as the last one was, so one test could change the size for all after it.

@@ -155,7 +155,7 @@ Drags from one place to another.
 
 ### `rotate`
 
-Turns the device.
+Turns the device. A warning in the results says when the app did not turn with it.
 
 - `to` (`portrait`, `landscape`, needed): How it is held from here on.
 

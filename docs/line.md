@@ -35,7 +35,7 @@ test files:
 | `do` | |
 | --- | --- |
 | `attach` | takes the running app as the one to touch, and makes its window as large as the screen of an iPad. The answer has its `pid`, which `e2e` compares with the process it launched |
-| `rotate` | `to`: `portrait` or `landscape` |
+| `rotate` | `to`: `portrait` or `landscape`. For an app in front the answer has `isTurned`: whether its window has turned with the device |
 | `screenshot` | `path`: where the runner writes the picture, as JPEG when it ends with `.jpg`, else as PNG |
 | `elements` | the answer has `app` and `system`: the lists of `elements.json`. The app's is empty when it is in the background |
 | `audit` | the answer has `issues` |

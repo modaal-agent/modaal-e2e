@@ -614,7 +614,7 @@
         },
         {
           "additionalProperties" : false,
-          "description" : "Turns the device.",
+          "description" : "Turns the device. A warning in the results says when the app did not turn with it.",
           "properties" : {
             "do" : {
               "const" : "rotate"

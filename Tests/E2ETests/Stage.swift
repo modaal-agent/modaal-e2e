@@ -18,7 +18,9 @@ final class Stage: Sendable {
   var out: URL { root.appending(path: "out") }
   var xcode: Xcode { Xcode(simctl: root.appending(path: "simctl").path, xcodebuild: root.appending(path: "xcodebuild").path, build: "0A0") }
 
-  init(family: String = "iPhone", state: String = "Booted", runtime: String = "iOS-27-2", info: [String: Any] = [:]) throws {
+  init(
+    family: String = "iPhone", model: String = "iPhone 17", state: String = "Booted", runtime: String = "iOS-27-2", info: [String: Any] = [:]
+  ) throws {
     // `resolvingSymlinksInPath` and the shell's `pwd` agree on /private/var.
     let temporary = URL.temporaryDirectory.path
     root = URL(filePath: (temporary.hasPrefix("/var/") ? "/private" : "") + temporary).appending(path: "e2e-\(UUID().uuidString)")
@@ -36,7 +38,7 @@ final class Stage: Sendable {
             "dataPath": .string(root.appending(path: "device").path),
           ]
         ]
-      ], "devicetypes": [["identifier": "type", "name": "iPhone 17", "productFamily": .string(family)]],
+      ], "devicetypes": [["identifier": "type", "name": .string(model), "productFamily": .string(family)]],
     ]
     try write(list.text(), to: "list.json")
     try write("[]", to: "transactions.json")

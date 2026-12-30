@@ -98,20 +98,19 @@ import Testing
     #expect(Session.locale(language, in: region) == locale)
   }
 
+  /// By the end of the key for all devices, for an iPhone and for an iPad, the ways that it allows, and how each of the two is held.
   @Test(arguments: [
-    ([:], "portrait", "portrait"),
-    (["UISupportedInterfaceOrientations": ["UIInterfaceOrientationLandscapeLeft"]], "landscape", "landscape"),
-    (["UISupportedInterfaceOrientations": ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationPortrait"]], "portrait", "portrait"),
-    (
-      ["UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"], "UISupportedInterfaceOrientations~ipad": ["UIInterfaceOrientationLandscapeRight"]],
-      "portrait", "landscape"
-    ),
-  ] as [([String: [String]], String, String)]) func anAppIsHeldAsItAllows(_ info: [String: [String]], _ iPhone: String, _ iPad: String) throws {
-    let stage = try Stage(info: info)
+    ([:], "portrait", "portrait"), (["": "L"], "landscape", "landscape"), (["": "LP"], "portrait and turns", "portrait and turns"),
+    (["": "P", "~ipad": "L"], "portrait", "landscape"), (["~iphone": "L", "~ipad": "PL"], "landscape", "portrait and turns"),
+  ]) func anAppIsHeldAsItAllows(_ ways: [String: String], _ iPhone: String, _ iPad: String) throws {
+    let names: [Character: String] = ["P": "UIInterfaceOrientationPortrait", "L": "UIInterfaceOrientationLandscapeLeft"]
+    let info = ways.map { ("UISupportedInterfaceOrientations\($0)", $1.compactMap { names[$0] }) }
+    let stage = try Stage(info: Dictionary(uniqueKeysWithValues: info))
     defer { stage.remove() }
     let app = try App(stage.app)
+    func held(_ device: Device) -> String { app.orientation(on: device) + (app.turns(on: device) ? " and turns" : "") }
     #expect((app.bundle, app.version) == ("dev.example.app", "1.2 (34)"))
-    #expect((app.orientation(on: .iphone), app.orientation(on: .ipad)) == (iPhone, iPad))
+    #expect((held(.iphone), held(.ipad)) == (iPhone, iPad))
     #expect(throws: Refusal.self) { try App(stage.out) }
   }
 }

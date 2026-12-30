@@ -81,9 +81,10 @@ public struct Verb: Sendable {
         .may("hold", .seconds, "How long the finger rests at the end before it goes up."),
       ]
     ) { step in "Drag \(step.on) to \(step.place("to"))" + (step.number("hold").map { ", and hold it there for \($0) s" } ?? "") },
-    Verb("rotate", .ui, "Turns the device.", [.needs("to", .choice(["portrait", "landscape"]), "How it is held from here on.")]) {
-      "Hold the device \($0.text("to") == "landscape" ? "sideways" : "upright")"
-    },
+    Verb(
+      "rotate", .ui, "Turns the device. A warning in the results says when the app did not turn with it.",
+      [.needs("to", .choice(["portrait", "landscape"]), "How it is held from here on.")]
+    ) { "Hold the device \($0.text("to") == "landscape" ? "sideways" : "upright")" },
 
     // MARK: Checks
 

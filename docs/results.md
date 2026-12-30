@@ -60,7 +60,7 @@ A step:
 | `file`, `pointer` | the file that holds it and where in it: `/steps/3` |
 | `state` | `passed`, `failed`, or `ignored`: it failed and is `optional` |
 | `seconds`, `error` | how long it took, and why it failed |
-| `warnings` | what iOS found wrong in the app while the step ran |
+| `warnings` | what iOS found wrong in the app while the step ran, and that the app did not turn with the device |
 | `picture`, `screen` | of a `screenshot`: the picture's path, and the `screen` of the step |
 | `issues` | of an `audit`: `says`, `more` and `on` for each finding |
 

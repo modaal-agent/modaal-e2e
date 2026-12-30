@@ -29,6 +29,8 @@ final class Session {
   private var appearance: String?
   /// Where an app that hung was, for the test's results.
   private(set) var stack: String?
+  /// What a step's result says beside what the runner noted. What the start of a test shows goes to the first step.
+  private var remarks: [String] = []
 
   init(
     _ app: App, on simulator: Simulator, isAttached: Bool, pictures: String, isStopped: @escaping () -> Bool,
@@ -50,7 +52,7 @@ final class Session {
   /// Brings the app to the test's first step. The order matters: an app asks the App Store for its products as it starts, so the
   /// store session is there before the launch, and the simulator has forgotten the app before the session starts.
   func begin(_ test: Test, folder: URL) throws {
-    (self.test, self.folder, stack, isVoiceOverOn) = (test, folder, nil, false)
+    (self.test, self.folder, stack, isVoiceOverOn, remarks) = (test, folder, nil, false, [])
     locale = Session.locale(of: test.launch)
     log = open(folder.appending(path: "app.log").path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0o644)
     try start()
@@ -70,8 +72,8 @@ final class Session {
     let look = test.launch["appearance"]?.string ?? "light"
     if look != appearance { try simulator.look(look) }
     appearance = look
-    let orientation = test.launch["orientation"]?.string ?? app.orientation(on: simulator.device)
-    _ = try ask(["do": "rotate", "to": .string(orientation)])
+    let named = test.launch["orientation"], turn: JSON = ["do": "rotate", "to": named ?? .string(app.orientation(on: simulator.device))]
+    _ = try ask(turn)
     if let store {
       _ = try ask(.object(store))
       if simulator.storeFolder(app.bundle) == nil {
@@ -80,6 +82,8 @@ final class Session {
     }
     if test.launch["voiceOver"]?.bool == true { try turnVoiceOver(on: true) }
     try launch(test.launch)
+    // Now the app has a window that shows whether it turned.
+    if named != nil { noteTurn(try ask(turn, app: pid)) }
   }
 
   /// Leaves nothing open that the next test would find. `failed` also keeps what the screen showed.
@@ -127,6 +131,10 @@ final class Session {
 
   /// Performs a step and adds to its result. Throws a `Failure` when the step failed.
   func perform(_ step: Step, _ result: inout Results.Step) throws {
+    defer {
+      if !remarks.isEmpty { result.warnings = remarks + (result.warnings ?? []) }
+      remarks = []
+    }
     // A touch outside the app can have started it again after the step `end`.
     if pid == nil, step.isInApp { try findApp(0) }
     switch step.verb.name {
@@ -163,10 +171,18 @@ final class Session {
     let answer = try reply(
       .object((message(step).object ?? [:]).merging(more) { $1 }), limit: step.timeout + own + typed + (isVoiceOverOn ? 15 : 5), app: needsApp ? pid : nil)
     result.warnings = answer["warnings"]?.strings
+    noteTurn(answer)
     result.issues = answer["issues"]?.array?.map {
       Results.Step.Issue(says: $0["says"]?.string ?? "", more: $0["more"]?.string ?? "", on: $0["on"]?.string ?? "")
     }
     if answer["ok"] != true { throw Failure(text: answer["error"]?.string ?? "the runner did not say why") }
+  }
+
+  /// The answer to `rotate`. The next check of a test fails when the app has not turned, and its error does not say why.
+  private func noteTurn(_ answer: JSON) {
+    guard answer["isTurned"] == false, app.turns(on: simulator.device) else { return }
+    remarks.append(
+      simulator.turns ? "The app did not turn with the device." : "This simulator does not turn. An iPhone Duo's turns with iOS 27.3 and later.")
   }
 
   private func launch(_ launch: [String: JSON]) throws {

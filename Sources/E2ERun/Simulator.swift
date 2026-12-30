@@ -46,6 +46,9 @@ public final class Simulator {
     throw Refusal("there is no simulator \(udid): xcrun simctl list devices")
   }
 
+  /// Whether it turns when a test turns the device. An iPhone Duo's simulator with iOS 27.2 keeps its screen as it is.
+  var turns: Bool { model != "iPhone Duo" || system.compare("iOS 27.3", options: .numeric) != .orderedAscending }
+
   private func ask(_ arguments: String...) throws -> Program.Answer { try Program.call(simctl, arguments, isStopped: isStopped) }
 
   private func need(_ what: String, _ answer: Program.Answer) throws {
@@ -188,10 +191,15 @@ public struct App {
 
   var version: String { "\(info["CFBundleShortVersionString"] ?? "?") (\(info["CFBundleVersion"] ?? "?"))" }
 
-  /// How the device is held when a test does not say: upright, unless the app allows only sideways.
-  func orientation(on device: Device) -> String {
-    let key = "UISupportedInterfaceOrientations"
-    let allowed = (device == .ipad ? info["\(key)~ipad"] as? [String] : nil) ?? info[key] as? [String] ?? []
-    return allowed.isEmpty || allowed.contains { $0.contains("Portrait") } ? "portrait" : "landscape"
+  /// The ways the app allows the device to be held. Xcode writes the key with the kind of device behind it, or without.
+  private func allows(on device: Device) -> (upright: Bool, sideways: Bool) {
+    let key = "UISupportedInterfaceOrientations", ways = (info["\(key)~\(device.rawValue)"] ?? info[key]) as? [String] ?? []
+    return (ways.contains { $0.contains("Portrait") }, ways.contains { $0.contains("Landscape") })
   }
+
+  /// How the device is held when a test does not say: upright, unless the app allows only sideways.
+  func orientation(on device: Device) -> String { allows(on: device) == (false, true) ? "landscape" : "portrait" }
+
+  /// Whether the app turns with the device.
+  func turns(on device: Device) -> Bool { allows(on: device) == (true, true) }
 }

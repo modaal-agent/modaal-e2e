@@ -63,7 +63,7 @@ final class Runner: XCTestCase {
       if try wait(step.timeout, { app.state == .runningForeground ? nil : true }) == nil {
         throw StepError("the app is still in front after \(step.timeout.plain) s")
       }
-    case "rotate": try rotate(toLandscape: step.text("to") == "landscape")
+    case "rotate": return try rotate(toLandscape: step.text("to") == "landscape", within: min(step.timeout, 5))
     case "tap", "doubleTap", "press", "type", "clear", "swipe", "drag", "scrollTo": try touch(step)
     case "expect": try expect(step)
     case "screenshot": try takePicture(step)
@@ -114,12 +114,19 @@ final class Runner: XCTestCase {
     _ = try wait(5) { sides(app) == sides(springboard) ? true : nil }
   }
 
-  /// Waits until the app has turned with the device. One that does not turn costs 2 s.
-  private func rotate(toLandscape: Bool) throws {
+  /// Turns the device, and waits until the app's window has turned with it. On a slow Mac that took 1.6 s at most; a window that does not
+  /// turn costs all the `seconds`.
+  private func rotate(toLandscape: Bool, within seconds: Double) throws -> [String: Any] {
     XCUIDevice.shared.orientation = toLandscape ? .landscapeLeft : .portrait
-    guard app.state == .runningForeground else { return }
-    _ = try wait(2) { window.frame.width > window.frame.height ? toLandscape ? true : nil : toLandscape ? nil : true }
+    guard isInFront else { return [:] }
+    let isTurned = try wait(seconds) { () -> Bool? in
+      let size = window.frame.size
+      // An open iPhone Duo, 951 × 669 points, is wider than high when it is held upright. No other iPhone's short side has more than 466.
+      let isOpen = UIDevice.current.userInterfaceIdiom == .phone && min(size.width, size.height) > 600
+      return (size.width > size.height) == (toLandscape != isOpen) ? true : nil
+    } != nil
     try screenSettled(around: window.frame)
+    return ["isTurned": isTurned]
   }
 
   /// Closes what a test left open. Each of them spoils the next test: VoiceOver, the App Store's sheet, and its message after a

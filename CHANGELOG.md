@@ -4,6 +4,11 @@
 
 - A step that looks into the app while the app is in the background fails with "the app is in the background" once its time is over.
   It took about 100 s, whatever its `timeout`, because XCTest waits that long for an app that iOS has suspended.
+- `rotate` and `launch.orientation` give a warning when an app that allows both ways did not turn with the device. An iPhone Duo's
+  simulator with iOS 27.2 does not turn, and the next check of the test failed without saying why.
+- `e2e run` prints a step's warnings. They were in `result.json` only.
+- An app that allows only one orientation starts in it also when its `Info.plist` names them for the iPhone alone
+  (`UISupportedInterfaceOrientations~iphone`).
 
 ## 0.1.1 (2026-12-29)
 
