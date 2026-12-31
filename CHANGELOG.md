@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- The folder of the tests can be a link. The command said that there were no tests in it.
+
 ## 0.1.2 (2026-12-30)
 
 - A step that looks into the app while the app is in the background fails with "the app is in the background" once its time is over.

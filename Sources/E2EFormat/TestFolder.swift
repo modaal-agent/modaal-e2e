@@ -71,10 +71,9 @@ public struct TestFolder: Sendable {
     add(self.url, inside: [])
     var files: [String: URL] = [:]
     for layer in layers {
-      let found = (try? FileManager.default.contentsOfDirectory(at: layer, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
-      for file in found where file.pathExtension == "json" && file.lastPathComponent != "settings.json" {
-        files[file.deletingPathExtension().lastPathComponent] = file
-      }
+      // By its path, because a list of URLs does not follow a folder that is a link.
+      for name in (try? FileManager.default.contentsOfDirectory(atPath: layer.path)) ?? []
+      where name.hasSuffix(".json") && !name.hasPrefix(".") && name != "settings.json" { files[String(name.dropLast(5))] = layer.appending(path: name) }
     }
     tests = files.sorted { $0.key.localizedStandardCompare($1.key) == .orderedAscending }.map { read($0.value, id: $0.key, storekit: storekit) }
   }

@@ -45,6 +45,15 @@ extension TestFolder {
     #expect(folder.tests.map(\.id) == ["a"])
   }
 
+  /// So several apps can have one folder of tests.
+  @Test func theFolderCanBeALink() throws {
+    let scratch = try Scratch(["common/a.json": file("A")])
+    defer { scratch.remove() }
+    let link = scratch.url.appending(path: "e2e")
+    try FileManager.default.createSymbolicLink(at: link, withDestinationURL: scratch.url.appending(path: "common"))
+    #expect(TestFolder(link).tests.map(\.file.path) == [link.appending(path: "a.json").path])
+  }
+
   @Test func aTestHasTheKeysOfItsFile() throws {
     let folder = try read([
       "all.json": file(
