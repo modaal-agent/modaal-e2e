@@ -259,6 +259,9 @@ after a fold to 40° or 50° can wait a minute (iOS 27.3):
 { "do": "screenshot", "name": "A tent" }
 ```
 
+Before you close a tent, open it: `"to": "open"`, then `"to": "closed"`. After a fold from 30° to closed the next touch or turn can wait a
+minute too.
+
 The hinge needs Xcode 27.3 and a simulator with iOS 27.3, or a program that you name. [Tests on an iPhone Duo](duo.md) shows both.
 
 ## Pictures

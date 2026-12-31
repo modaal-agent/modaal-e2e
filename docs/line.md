@@ -53,6 +53,9 @@ place of a `use`. Where XCTest cannot fold or turn an iPhone Duo, it calls the p
 `isMoved`: true. So the runner waits for the app in the same way, whoever moved the device. While the program is at work the runner waits
 for its next line, and its run loop goes on: the system opens no app until the screen in front, here the runner's own, has answered a turn.
 
+At a test's start `rotate` comes before `front` and `fold`. After a turn XCTest waits until the system's animations have ended, and one that a
+fold has begun can stay: then the turn takes 60 s. A turn with `isMoved` waits for none and comes after the fold.
+
 ## Ending a step early
 
 XCTest reports neither an app that ended nor one that hangs, so `e2e` watches the app's process and the time: during a step, after

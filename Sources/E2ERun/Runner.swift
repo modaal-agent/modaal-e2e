@@ -9,8 +9,9 @@ final class Runner {
   /// The runner does not answer any more. Another one can be started.
   struct Gone: Error { let text: String }
 
-  /// Seconds for what is no step of a test, such as the launch or a list of the elements. VoiceOver came on after 17 s on a slow Mac.
-  static let usualLimit = 60.0
+  /// Seconds for what is no step of a test, such as the launch or a list of the elements. VoiceOver came on after 17 s on a slow Mac, and XCTest
+  /// goes on by itself after 60 s when the system's animations do not end.
+  static let usualLimit = 75.0
 
   private let line = try? Line()
   private let program: Program

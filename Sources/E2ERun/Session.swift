@@ -64,11 +64,22 @@ final class Session {
     log = open(folder.appending(path: "app.log").path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0o644)
     try start()
     let pose = simulator.folds ? pose : nil
-    if let pose { try begin(in: pose) }
     guard test.isFresh, !isAttached else {
+      if let pose { try begin(in: pose) }
       try attach()
       return try compare(pose)
     }
+
+    // The inner screen of an iPhone Duo is wider than high when the device is held upright, for an app that allows only sideways too.
+    let named = test.launch["orientation"]?.string, isInside = pose != nil && pose != .closed
+    let way = named ?? (isInside ? "portrait" : app.orientation(on: simulator.device))
+    // XCTest's turn waits for the end of the system's animations, 60 s at most. A fold can begin one that does not end before another app
+    // comes to the front: it was so in 7 of 60 starts that closed a device which stood as a tent (iOS 27.3). So the turn comes before the
+    // fold, and between the fold and the launch nothing waits for the system. A program of `--control` waits for no animation either, and turns
+    // the device by what the lit screen shows: after the fold.
+    if !isControlled { _ = try ask(turned(way)) }
+    if let pose { try begin(in: pose) }
+    if isControlled { _ = try ask(turned(way)) }
 
     let store: [String: JSON]? = test.store.map { store in
       store.merging(["do": "store.start", "config": .string(test.storekit?.path ?? "")]) { $1 }
@@ -84,10 +95,6 @@ final class Session {
     let look = test.launch["appearance"]?.string ?? "light"
     if look != appearance { try simulator.look(look) }
     appearance = look
-    // The inner screen of an iPhone Duo is wider than high when the device is held upright, for an app that allows only sideways too.
-    let named = test.launch["orientation"]?.string, isInside = pose != nil && pose != .closed
-    let way = named ?? (isInside ? "portrait" : app.orientation(on: simulator.device))
-    _ = try ask(turned(way))
     if let store {
       _ = try ask(.object(store))
       if simulator.storeFolder(app.bundle) == nil {

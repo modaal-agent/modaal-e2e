@@ -19,13 +19,14 @@ import Testing
     return stage
   }
 
-  /// What moved the device, and the launches between. `sees` is the runner's look after somebody else moved the device.
+  /// What moved the device, when the runner's own screen came to the front, and the launches between. `sees` is the runner's look after somebody
+  /// else moved the device.
   private func moves(_ stage: Stage) throws -> [String] {
     try stage.calls.compactMap { call in
       if call.hasPrefix("simctl launch") { return "launch" }
       if call.hasPrefix("control") { return call.replacing("\(Stage.udid) ", with: "") }
       guard call.hasPrefix("runner"), let line = try JSON(Data(call.dropFirst("runner".count).utf8)).object else { return nil }
-      guard let verb = line["do"]?.string, verb == "fold" || verb == "rotate" else { return nil }
+      guard let verb = line["do"]?.string, ["fold", "rotate", "front"].contains(verb) else { return nil }
       let who = [line["isTent"] == true ? "tent" : nil, line["isMoved"] == true ? "sees" : nil]
       let words = who + [verb, line["angle"]?.number?.plain, line["screen"]?.string, line["to"]?.string]
       return words.compactMap { $0 }.joined(separator: " ")
@@ -37,7 +38,8 @@ import Testing
 
   // MARK: Poses
 
-  /// Half open is reached from fully open while nobody knows how far the device is open: here after a step with an `angle`.
+  /// XCTest turns the device before it folds it: after a fold its turn can wait for a minute. Half open is reached from fully open while nobody
+  /// knows how far the device is open, at the start of the run and after a step with an `angle`. There a turn says that it can be a tent.
   @Test func eachTestStartsInItsPose() throws {
     let stage = try duo()
     defer { stage.remove() }
@@ -47,10 +49,10 @@ import Testing
     try stage.test("4", [tap("home.play")], Self.launch(["pose": "halfOpen"]))
     #expect(try stage.perform().results.hasPassed)
     #expect(try moves(stage) == [
-      "fold 0 cover", "rotate portrait", "launch", "sees fold cover",
-      "fold 180 inner", "rotate portrait", "launch", "sees fold inner", "fold 0 cover",
-      "fold 90 inner", "rotate portrait", "launch", "sees fold inner", "fold 45",
-      "fold 180 inner", "fold 90 inner", "rotate portrait", "launch", "sees fold inner",
+      "tent rotate portrait", "front", "fold 0 cover", "launch", "sees fold cover",
+      "rotate portrait", "front", "fold 180 inner", "launch", "sees fold inner", "fold 0 cover",
+      "rotate portrait", "front", "fold 90 inner", "launch", "sees fold inner", "fold 45",
+      "tent rotate portrait", "front", "fold 180 inner", "fold 90 inner", "launch", "sees fold inner",
     ])
   }
 
@@ -125,7 +127,8 @@ import Testing
 
   // MARK: A program that moves the device
 
-  /// It is called for what the device does not have yet: each call can take seconds.
+  /// It is called for what the device does not have yet: each call can take seconds. It turns the device after the fold, because AXe goes by
+  /// what the lit screen shows.
   @Test func anotherProgramMovesTheDevice() throws {
     let stage = try duo(angle: nil)
     defer { stage.remove() }
@@ -135,12 +138,13 @@ import Testing
     try stage.test("4", [tap("home.play")], Self.launch(["pose": "halfOpen"]))
     #expect(try stage.perform(isControlled: true).results.hasPassed)
     #expect(try moves(stage) == [
-      "control fold 0", "sees fold 0 cover", "control rotate portrait", "sees rotate portrait", "launch", "sees fold cover", "sees rotate portrait",
-      "control fold 180", "sees fold 180 inner", "sees rotate portrait", "launch", "sees fold inner", "sees rotate portrait",
+      "front", "control fold 0", "sees fold 0 cover", "control rotate portrait", "sees rotate portrait", "launch", "sees fold cover",
+      "sees rotate portrait",
+      "front", "control fold 180", "sees fold 180 inner", "sees rotate portrait", "launch", "sees fold inner", "sees rotate portrait",
       "control rotate landscapeLeft", "sees rotate landscapeLeft", "control fold 90", "sees fold 90 inner",
       "sees rotate landscapeLeft", "launch", "sees fold inner", "sees rotate landscapeLeft", "control fold 90", "sees fold 90",
-      "control fold 180", "sees fold 180 inner", "control fold 90", "sees fold 90 inner", "control rotate portrait", "sees rotate portrait", "launch",
-      "sees fold inner", "sees rotate portrait",
+      "front", "control fold 180", "sees fold 180 inner", "control fold 90", "sees fold 90 inner", "control rotate portrait", "sees rotate portrait",
+      "launch", "sees fold inner", "sees rotate portrait",
     ])
   }
 
@@ -170,7 +174,9 @@ import Testing
     defer { stage.remove() }
     try stage.test("1", [Self.fold("open"), ["do": "rotate", "to": "landscape"]])
     #expect(try stage.perform(isControlled: true).results.hasPassed)
-    #expect(try moves(stage) == ["fold 0 cover", "rotate portrait", "launch", "sees fold cover", "fold 180 inner", "rotate landscape"])
+    #expect(try moves(stage) == [
+      "tent rotate portrait", "front", "fold 0 cover", "launch", "sees fold cover", "fold 180 inner", "rotate landscape",
+    ])
   }
 
   @Test func aProgramThatDoesNotMoveTheDeviceIsNamed() throws {
@@ -231,7 +237,7 @@ import Testing
     defer { stage.remove() }
     try stage.test("1", [tap("home.play")])
     #expect(try stage.perform(pose: pose).results.hasPassed)
-    #expect(try moves(stage).filter { $0.contains("rotate") } == ["rotate \(way)"])
+    #expect(try moves(stage).filter { $0.contains("rotate") } == ["tent rotate \(way)"])
   }
 
   /// There every app turns, whatever its `Info.plist` allows.
