@@ -13,7 +13,7 @@ final class Runner: XCTestCase {
   var store: SKTestSession?
   private var line: Line!
   private var warnings: [String] = []
-  private var issue: String?
+  var issue: String?
 
   func testSteps() throws {
     continueAfterFailure = true

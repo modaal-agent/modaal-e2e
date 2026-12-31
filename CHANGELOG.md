@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- While VoiceOver is on, `tap` and `type` give the app a short touch. It was one of 1.1 s, which a SwiftUI view with `onTapGesture` does
+  not take, and which could open the menu of a text field.
+- On a new simulator or a busy Mac the first touches of a test with VoiceOver could count three times, because VoiceOver did not work
+  yet. Now the command waits until it says something.
+- With iOS 27.3 touches can have no effect for minutes while VoiceOver is on. The command then starts VoiceOver anew, and touches again.
+- `tap` on a point and `store.confirm` work while VoiceOver is on. VoiceOver took their touch.
+- `type` and `clear` touch a text field once more when it did not take the keyboard.
 - On a very busy Mac a test could fail with "the app ended 114.0 s after its launch": XCTest had not heard of the app after 30 s, and
   launched it a second time. Now the runner waits up to 90 s for XCTest, and does not launch the app.
 - A test whose app was stuck after its launch failed with "the app ended 64.0 s after its launch". Now it says "the app did not answer

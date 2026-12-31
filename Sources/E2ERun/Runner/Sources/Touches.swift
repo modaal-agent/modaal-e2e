@@ -17,13 +17,13 @@ extension Runner {
       from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 600, thenHoldForDuration: step.number("hold") ?? 0)
     case "type":
       let field = try element(place!, timeout)
-      tap(field)
-      field.typeText(step.text("text") ?? "")
+      type(step.text("text") ?? "", into: field) { tap(field) }
     case "clear":
-      let field = try element(place!, timeout)
-      // Behind the text, where the cursor goes to its end.
-      if isVoiceOverOn { tap(field) } else { field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap() }
-      field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (field.value as? String ?? "").count))
+      let field = try element(place!, timeout), text = field.value as? String ?? ""
+      type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count), into: field) {
+        // Behind the text, where the cursor goes to its end.
+        if isVoiceOverOn { tap(field) } else { field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap() }
+      }
       let left = field.value as? String ?? ""
       if !left.isEmpty, left != field.placeholderValue { throw StepError("still shows “\(left)”") }
     default:
@@ -38,7 +38,7 @@ extension Runner {
       } else {
         let point = try point(place!, timeout)
         switch step.verb {
-        case "tap": point.tap()
+        case "tap": tap(point)
         case "doubleTap": point.doubleTap()
         default: point.press(forDuration: seconds)
         }
@@ -46,11 +46,33 @@ extension Runner {
     }
   }
 
-  /// While VoiceOver is on, a touch only moves VoiceOver to the element. Of three more in a row the app gets one, as an ordinary
-  /// touch. It is not VoiceOver's own double tap: what an app does for VoiceOver alone is not called, and XCTest has no call for it.
-  func tap(_ element: XCUIElement) {
-    element.tap()
-    if isVoiceOverOn { element.tap(withNumberOfTaps: 3, numberOfTouches: 1) }
+  /// While VoiceOver is on, a touch only moves VoiceOver to its place. For a double tap after it VoiceOver touches the place itself: the
+  /// app gets one touch of 0.05 s. What an app does for VoiceOver alone is not called, and XCTest has no call for it.
+  func tap(_ element: XCUIElement) { tap(element.tap, element.doubleTap) }
+  private func tap(_ point: XCUICoordinate) { tap(point.tap, point.doubleTap) }
+
+  private func tap(_ once: () -> Void, _ twice: () -> Void) {
+    for attempt in 1...3 {
+      let began = Date()
+      once()
+      guard isVoiceOverOn else { return }
+      // At times the app gets each touch too, for minutes. With iOS 27.3 it holds that touch and does nothing for VoiceOver's own, until
+      // VoiceOver is started anew. XCTest tells by its time: it waits 5 s for an app to take a touch.
+      guard #available(iOS 27.3, *), attempt < 3, Date().timeIntervalSince(began) < 5 else { break }
+      try? restartVoiceOver()
+    }
+    // Not three taps: the app gets them as one touch of 1.1 s, which opens a text field's menu (iOS 27.3).
+    twice()
+  }
+
+  /// Types into a text field that `touch` touches. A touch that got lost is done once more: XCTest typed nothing then, and said why.
+  private func type(_ text: String, into field: XCUIElement, _ touch: () -> Void) {
+    touch()
+    field.typeText(text)
+    guard issue?.contains("keyboard focus") == true else { return }
+    issue = nil
+    touch()
+    field.typeText(text)
   }
 
   /// Touches a button of the system until it has gone, and its sheet or message with it. One that is still coming in can miss a touch.

@@ -164,12 +164,13 @@ final class Session {
   private func message(_ step: Step) -> JSON { .object(step.fields.merging(["timeout": .number(step.timeout)]) { $1 }) }
 
   private func send(_ step: Step, _ more: [String: JSON], _ result: inout Results.Step) throws {
-    // A step may take the time it waits, its own seconds, and 5 s more. After a touch that VoiceOver took, XCTest waits 5 to 6 s.
+    // A step may take the time it waits, its own seconds, and 5 s more. After a touch that VoiceOver took, XCTest waits 5 to 6 s, `type`
+    // can touch twice, and a new start of VoiceOver takes 7 s.
     let own = ["stays", "seconds", "hold"].compactMap { step.fields[$0]?.number }.reduce(0, +)
     let typed = Double(step.fields["text"]?.string?.count ?? 0) / 10
     let needsApp = !["home", "store.buy"].contains(step.verb.name)
     let answer = try reply(
-      .object((message(step).object ?? [:]).merging(more) { $1 }), limit: step.timeout + own + typed + (isVoiceOverOn ? 15 : 5), app: needsApp ? pid : nil)
+      .object((message(step).object ?? [:]).merging(more) { $1 }), limit: step.timeout + own + typed + (isVoiceOverOn ? 30 : 5), app: needsApp ? pid : nil)
     result.warnings = answer["warnings"]?.strings
     noteTurn(answer)
     result.issues = answer["issues"]?.array?.map {

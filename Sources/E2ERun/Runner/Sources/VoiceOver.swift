@@ -18,7 +18,7 @@ extension Runner {
     guard #available(iOS 27.0, *) else { throw StepError("VoiceOver needs a simulator with iOS 27 or later") }
     let service = XCUIDevice.shared.voiceOverService
     switch step.verb {
-    case "voiceOver.on": try again(step.timeout) { try service.enable() }
+    case "voiceOver.on": try turnOn(service, step.timeout)
     case "voiceOver.off": try again(step.timeout) { try service.disable() }
     case "voiceOver.expect":
       var said = ""
@@ -33,6 +33,22 @@ extension Runner {
     return [:]
   }
 
+  /// Turns VoiceOver on, and waits until it says something. On a new simulator and on a busy Mac that is up to a minute after `enable()` came
+  /// back, and until then the app gets each touch as if VoiceOver were off (iOS 27.0 to 27.3).
+  @available(iOS 27.0, *)
+  private func turnOn(_ service: XCUIVoiceOverService, _ timeout: Double) throws {
+    try again(timeout) { try service.enable() }
+    _ = try wait(timeout, every: 0.1) { (try? service.currentSpeech().utterance)?.isEmpty == false ? true : nil }
+  }
+
+  /// It takes 7 s.
+  func restartVoiceOver() throws {
+    guard #available(iOS 27.0, *) else { return }
+    let service = XCUIDevice.shared.voiceOverService
+    try again(30) { try service.disable() }
+    try turnOn(service, 30)
+  }
+
   /// VoiceOver names the app when it comes into it, at times in one utterance with the element it goes to.
   private func isAfterAppName(_ words: String, _ said: String) -> Bool {
     said.hasSuffix(" \(words)") && isInFront && said == "\(app.label) \(words)"
@@ -42,7 +58,7 @@ extension Runner {
   @available(iOS 27.0, *)
   private func read(_ service: XCUIVoiceOverService, _ timeout: Double) throws -> [String] {
     let wasOn = service.isEnabled
-    if !wasOn { try again(timeout) { try service.enable() } }
+    if !wasOn { try turnOn(service, timeout) }
     defer { if !wasOn { try? service.disable() } }
     // On an iPad VoiceOver starts on the controls of the app's window, and a swipe does not lead away from there; a touch brings it
     // into the app.
@@ -114,6 +130,7 @@ extension Runner {
 extension Runner {
   var isVoiceOverOn: Bool { false }
   func turnVoiceOverOff() {}
+  func restartVoiceOver() throws {}
   func perform(voiceOver step: Step) throws -> [String: Any] { throw StepError("VoiceOver needs Xcode 27 or later") }
 }
 #endif

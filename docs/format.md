@@ -252,7 +252,9 @@ Write the list from the failure of a first run: `"reads": []` fails with everyth
 language, so a list is the same on every Mac. With `--attach` it speaks the simulator's.
 
 `"launch": { "voiceOver": true }` starts the app with VoiceOver on, and the steps `voiceOver.on` and `voiceOver.off` change it in a
-test. While it is on, `tap` and `type` go on working; the app gets an ordinary touch, not VoiceOver's double tap.
+test. While it is on, `tap` and `type` go on working: the app gets an ordinary touch, at the place of the element. What it does for
+VoiceOver alone, as in `accessibilityActivate()`, is not called. Each touch takes about 6 s then, because XCTest waits for the app.
+
 `voiceOver.expect` waits for what is said when a screen comes up:
 
 ```json
