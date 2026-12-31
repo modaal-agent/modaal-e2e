@@ -5,7 +5,7 @@ import E2EFormat
 import E2ERun
 import Foundation
 
-let version = "0.1.2"
+let version = "0.2.0"
 
 let usage = """
   e2e \(version): end-to-end tests of an iOS app, written as JSON files

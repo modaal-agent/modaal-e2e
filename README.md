@@ -66,7 +66,7 @@ xcrun simctl boot <udid>
 scripts/sample.sh <udid>
 ```
 
-The script builds the app in `Sample/`, runs its tests, and then six that show what a failure looks like. It takes about seven
+The script builds the app in `Sample/`, runs its tests, and then six that show what a failure looks like. It takes about ten
 minutes.
 
 ## Test your app
@@ -108,7 +108,7 @@ that failed there are also the screen at that moment and a list of its elements.
 ## On CI
 
 GitHub's `xcode-27` runner has Xcode 27 and simulators with iOS 27. These steps go after the checkout. They take the newest version
-of `e2e`; `download/0.1.2` in place of `latest/download` stays with one version.
+of `e2e`; `download/0.2.0` in place of `latest/download` stays with one version.
 
 ```yaml
 - name: e2e

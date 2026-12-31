@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0
+## 0.2.0 (2026-12-31)
 
 - **iPhone Duo.** `launch.pose` says how far the device is open when the app starts, the step `fold` opens and closes it, and
   `e2e run --pose open` runs the tests on the inner screen. That needs Xcode 27.3 and iOS 27.3. With iOS 27.1 and 27.2,
