@@ -43,6 +43,8 @@ while IFS= read -r line <&3; do
       touch "$root/has-read"
       say "{\"ok\":true,\"reads\":[\"Welcome Heading\",\"Play Button\"$late]}"
       ;;
+    # With `lost-turn` it is the first turn to this side that does nothing.
+    *'"do":"rotate"'*landscapeLeft*) if rm "$root/lost-turn" 2> /dev/null; then say '{"ok":true,"isTurned":false}'; else say '{"ok":true,"isTurned":true}'; fi ;;
     *'"do":"rotate"'*) if [ -f "$root/no-turn" ]; then say '{"ok":true,"isTurned":false}'; else say '{"ok":true,"isTurned":true}'; fi ;;
     *'"do":"fold"'*'"screen":"inner"'*)
       # With `stuck` it is the first fold that does nothing.

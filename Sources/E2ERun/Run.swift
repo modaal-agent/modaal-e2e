@@ -36,7 +36,7 @@ public final class Run {
   /// times a second while the run waits.
   public init(
     _ subject: Subject, on simulator: Simulator, xcode: Xcode, out: URL, cache: URL, pictures: Pictures = .png, pose: Pose? = nil,
-    isStopped: @escaping () -> Bool, report: @escaping (Event) -> Void
+    control: Control? = nil, isStopped: @escaping () -> Bool, report: @escaping (Event) -> Void
   ) throws {
     let files = FileManager.default
     (self.simulator, self.out, self.pose, self.isStopped, self.report) = (simulator, out, pose, isStopped, report)
@@ -65,7 +65,7 @@ public final class Run {
     (self.app, self.isAttached) = (app, isAttached)
 
     let scratch = scratch
-    session = Session(app, on: simulator, isAttached: isAttached, pictures: pictures.ending, isStopped: isStopped) {
+    session = Session(app, on: simulator, isAttached: isAttached, control: control, pictures: pictures.ending, isStopped: isStopped) {
       let build = try RunnerBuild(xcode, cache: cache, udid: simulator.udid, isStopped: isStopped) { report(.building) }
       let began = ContinuousClock.now
       let log = open(out.appending(path: "runner.log").path, O_WRONLY | O_CREAT | O_APPEND, 0o644)

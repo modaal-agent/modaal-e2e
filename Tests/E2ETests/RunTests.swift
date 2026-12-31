@@ -260,7 +260,8 @@ import Testing
   }
 
   @Test(arguments: [
-    ("iOS-27-2", "This simulator does not turn. An iPhone Duo's turns with iOS 27.3 and later."), ("iOS-27-3", "The app did not turn with the device."),
+    ("iOS-27-2", "This simulator does not turn. An iPhone Duo's turns with iOS 27.3 and later, or with --control."),
+    ("iOS-27-3", "The app did not turn with the device."),
   ]) func aSimulatorThatDoesNotTurnIsNamed(_ runtime: String, _ note: String) throws {
     let stage = try Stage(model: "iPhone Duo", runtime: runtime, info: Self.bothWays)
     defer { stage.remove() }

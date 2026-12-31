@@ -1,0 +1,22 @@
+#!/bin/bash
+# Copyright (c) 2026 Modaal.dev
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Stands in for AXe 2.4.1. `role` and `rotation` are the lit screen's, and each call is a line of `calls`. A quarter turn leaves the
+# cover screen, `outer`, out of 180. With the file `home` the screen does not turn with the device. With `off` the simulator is off.
+root="$(cd "$(dirname "$0")" && pwd)"
+echo "axe $*" >> "$root/calls"
+now=$(cat "$root/rotation")
+case "$1 $2 $3" in
+  "--output json displays")
+    if [ -f "$root/off" ]; then echo '{"didError":true,"error":{"message":"Duo is not booted."}}'; exit 1; fi
+    echo "{\"data\":{\"result\":{\"activeScreen\":{\"rotation\":$now,\"role\":\"$(cat "$root/role")\"}}}}"
+    ;;
+  "rotate left "* | "rotate right "*)
+    if [ -f "$root/home" ]; then echo "The screen did not turn within 3 s." >&2; exit 1; fi
+    if [ "$2" = right ]; then step=90; else step=270; fi
+    now=$(((now + step) % 360))
+    if [ "$now" = 180 ] && [ "$(cat "$root/role")" = outer ]; then now=$(((now + step) % 360)); fi
+    echo "$now" > "$root/rotation"
+    ;;
+esac

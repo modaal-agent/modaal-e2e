@@ -13,16 +13,17 @@ extension Runner {
   ]
 
   /// Turns the device, and waits until the app has turned with it. On a slow Mac that took 1.6 s at most; an app that does not turn costs
-  /// 5 s.
+  /// 5 s. With `isMoved` another program has turned the device, and the app followed 0.6 to 1.4 s later (iOS 27.2).
   func rotate(_ step: Step) throws -> [String: Any] {
-    let way = Runner.ways[step.text("to") ?? ""] ?? .portrait, began = Date()
-    XCUIDevice.shared.orientation = way
+    let way = Runner.ways[step.text("to") ?? ""] ?? .portrait, isMoved = step.flag("isMoved"), began = Date()
+    if !isMoved { XCUIDevice.shared.orientation = way }
     if !way.isFlat { held = way }
     guard isInFront else { return [:] }
     var answer: [String: Any] = [:]
-    // An iPhone without a Home button that is held upside down keeps its app as it was. The call above comes back once an app that turns has
-    // turned.
-    if !way.isFlat, way != .portraitUpsideDown {
+    if way == .portraitUpsideDown {
+      // An iPhone without a Home button keeps its app as it was. The call above comes back once an app that turns has turned.
+      if isMoved { _ = try wait(2) { stands == turned(way) ? true : nil } }
+    } else if !way.isFlat {
       answer["isTurned"] = try wait(min(step.timeout, 5)) { () -> Bool? in
         let now = stands
         if now == turned(way) { return true }
@@ -60,7 +61,7 @@ extension Runner {
   // MARK: Folded
 
   /// Gives the hinge the step's `angle`, and waits until the `screen` of the step is lit and stands still. It answers whether that came.
-  /// With `isMoved` it leaves the hinge as it is, and only looks.
+  /// With `isMoved` another program has moved the hinge, or nobody could.
   func fold(_ step: Step) throws -> [String: Any] {
     if !step.flag("isMoved"), let hinge, let wanted = step.number("angle") {
       hinge.setValue(wanted * .pi / 180, forKey: "angle")

@@ -211,7 +211,7 @@ step `rotate` turns the device:
 - **Three ways have no such warning**, because an app can stay as it was. No app turns when the device is laid flat, and on an iPhone
   without a Home button none stands upside down.
 - **A picture is upright** however the device is held, and `at` counts from the top left of the app as it stands.
-- An iPhone Duo's simulator turns with iOS 27.3 and later.
+- An iPhone Duo's simulator turns with iOS 27.3 and later. For an older one, see [Tests on an iPhone Duo](duo.md).
 
 ## iPhone Duo
 
@@ -259,7 +259,7 @@ after a fold to 40° or 50° can wait a minute (iOS 27.3):
 { "do": "screenshot", "name": "A tent" }
 ```
 
-The hinge needs Xcode 27.3 and a simulator with iOS 27.3. [Tests on an iPhone Duo](duo.md) shows such a run.
+The hinge needs Xcode 27.3 and a simulator with iOS 27.3, or a program that you name. [Tests on an iPhone Duo](duo.md) shows both.
 
 ## Pictures
 

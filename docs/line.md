@@ -36,8 +36,8 @@ test files:
 | `do` | |
 | --- | --- |
 | `attach` | takes the running app as the one to touch, and makes its window as large as the screen of an iPad. The answer has its `pid`, which `e2e` compares with the process it launched |
-| `rotate` | `to`: a way, as in a test. `isTent`: an iPhone Duo can stand as a tent, where the app takes the other one of the two sideways ways. For an app in front the answer has `isTurned`: whether it stands as the device is held. Held upside down or flat an app can stay as it was, so the answer does not have it then |
-| `fold` | `angle`: what the hinge gets, in degrees. `isMoved`: it stays as it is, and the runner only looks. `screen`: `cover` or `inner`, the one that has to be lit in the `timeout`. The answer then has `isLit`: whether it was |
+| `rotate` | `to`: a way, as in a test. `isMoved`: another program has turned the device already. `isTent`: an iPhone Duo can stand as a tent, where the app takes the other one of the two sideways ways. For an app in front the answer has `isTurned`: whether it stands as the device is held. Held upside down or flat an app can stay as it was, so the answer does not have it then |
+| `fold` | `angle`: what the hinge gets, in degrees. `isMoved`: another program has moved it already. `screen`: `cover` or `inner`, the one that has to be lit in the `timeout`. The answer then has `isLit`: whether it was |
 | `screenshot` | `path`: where the runner writes the picture, as JPEG when it ends with `.jpg`, else as PNG |
 | `elements` | the answer has `app` and `system`: the lists of `elements.json`. The app's is empty when it is in the background |
 | `audit` | the answer has `issues` |
@@ -48,7 +48,8 @@ test files:
 | `quit` | ends the runner |
 
 `e2e` itself performs `launch`, `end`, `open`, `pause`, `store.expect` and the comparison of `voiceOver`, and it puts shared steps in
-place of a `use`.
+place of a `use`. Where XCTest cannot fold or turn an iPhone Duo, it calls the program of `--control` first, and sends the line with
+`isMoved`: true. So the runner waits for the app in the same way, whoever moved the device.
 
 ## Ending a step early
 

@@ -33,7 +33,8 @@ person does, checks what it shows, and keeps the pictures and the log of each te
 ## What you need
 
 A Mac with Xcode 27 and a simulator with iOS 27. With Xcode 26.6 and iOS 26.5 the touches and the checks work; the steps
-`store.…` and `voiceOver.…` do not. A test that folds an iPhone Duo needs Xcode 27.3 and iOS 27.3.
+`store.…` and `voiceOver.…` do not. A test that folds an iPhone Duo needs Xcode 27.3 and iOS 27.3. With iOS 27.1 and 27.2 another
+program folds it: [`hinge`](docs/duo.md#with-hinge) or [AXe](docs/duo.md#with-axe).
 
 ## Install
 
@@ -134,7 +135,7 @@ of `e2e`; `download/0.1.2` in place of `latest/download` stays with one version.
 | | |
 | --- | --- |
 | [docs/format.md](docs/format.md) | how to write tests |
-| [docs/duo.md](docs/duo.md) | a run on an iPhone Duo, closed and open |
+| [docs/duo.md](docs/duo.md) | a run on an iPhone Duo: closed and open, with Xcode alone, with `hinge` and with AXe |
 | [docs/reference.md](docs/reference.md) | every key and every step; `e2e reference` prints it |
 | [Schema/e2e-1.1.schema.json](Schema/e2e-1.1.schema.json) | the JSON schema of the files, for an editor; `e2e schema` prints it |
 | [docs/results.md](docs/results.md) | what a run and a check give to another program |

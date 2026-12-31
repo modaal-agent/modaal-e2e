@@ -9,7 +9,7 @@ import Testing
 
 /// How the device is held, and how far an iPhone Duo is open.
 @Suite struct PositionTests {
-  private static let folding = "This simulator folds with Xcode 27.3 and iOS 27.3 or later"
+  private static let folding = "This simulator folds with Xcode 27.3 and iOS 27.3 or later, or with --control"
 
   /// An iPhone Duo. With iOS 27.3 XCTest moves its hinge, and the runner says where it is.
   private func duo(angle: Int? = 0, screen: String = "cover", ways: [String] = []) throws -> Stage {
@@ -19,10 +19,11 @@ import Testing
     return stage
   }
 
-  /// What moved the device, and the launches between. `sees` is the runner's look at the screen.
+  /// What moved the device, and the launches between. `sees` is the runner's look after somebody else moved the device.
   private func moves(_ stage: Stage) throws -> [String] {
     try stage.calls.compactMap { call in
       if call.hasPrefix("simctl launch") { return "launch" }
+      if call.hasPrefix("control") { return call.replacing("\(Stage.udid) ", with: "") }
       guard call.hasPrefix("runner"), let line = try JSON(Data(call.dropFirst("runner".count).utf8)).object else { return nil }
       guard let verb = line["do"]?.string, verb == "fold" || verb == "rotate" else { return nil }
       let who = [line["isTent"] == true ? "tent" : nil, line["isMoved"] == true ? "sees" : nil]
@@ -120,6 +121,88 @@ import Testing
     #expect(try moves(stage) == ["launch"])
     #expect(try stage.perform(.running(Stage.bundle), pose: .open).results.simulator.pose == .open)
     #expect(try moves(stage) == ["launch", "fold 180 inner", "sees fold inner"])
+  }
+
+  // MARK: A program that moves the device
+
+  /// It is called for what the device does not have yet: each call can take seconds.
+  @Test func anotherProgramMovesTheDevice() throws {
+    let stage = try duo(angle: nil)
+    defer { stage.remove() }
+    try stage.test("1", [tap("home.play")])
+    try stage.test("2", [["do": "rotate", "to": "landscape"], Self.fold("halfOpen")], Self.launch(["pose": "open"]))
+    try stage.test("3", [["do": "fold", "angle": 90]], Self.launch(["pose": "halfOpen", "orientation": "landscapeLeft"]))
+    try stage.test("4", [tap("home.play")], Self.launch(["pose": "halfOpen"]))
+    #expect(try stage.perform(isControlled: true).results.hasPassed)
+    #expect(try moves(stage) == [
+      "control fold 0", "sees fold 0 cover", "control rotate portrait", "sees rotate portrait", "launch", "sees fold cover", "sees rotate portrait",
+      "control fold 180", "sees fold 180 inner", "sees rotate portrait", "launch", "sees fold inner", "sees rotate portrait",
+      "control rotate landscapeLeft", "sees rotate landscapeLeft", "control fold 90", "sees fold 90 inner",
+      "sees rotate landscapeLeft", "launch", "sees fold inner", "sees rotate landscapeLeft", "control fold 90", "sees fold 90",
+      "control fold 180", "sees fold 180 inner", "control fold 90", "sees fold 90 inner", "control rotate portrait", "sees rotate portrait", "launch",
+      "sees fold inner", "sees rotate portrait",
+    ])
+  }
+
+  /// AXe turns the device by what the screen shows, and the Home Screen before the launch can stand otherwise than the device.
+  @Test func anAppThatStandsOtherwiseIsTurnedOnceMore() throws {
+    let stage = try duo(angle: nil, ways: ["Portrait", "LandscapeLeft"])
+    defer { stage.remove() }
+    try stage.test("1", [tap("home.play")])
+    try stage.write("", to: "no-turn")
+    #expect(try stage.perform(isControlled: true).results.tests[0].steps.map(\.warnings) == [["The app did not turn with the device."]])
+    #expect(try moves(stage).suffix(4) == ["sees fold cover", "sees rotate portrait", "control rotate portrait", "sees rotate portrait"])
+  }
+
+  /// `hinge` can say that all is well when the device has not turned. An app that allows only one way stays as it was.
+  @Test(arguments: [(["Portrait", "LandscapeLeft"], 2), (["Portrait"], 1)]) func aTurnThatGotLostIsDoneOnceMore(_ ways: [String], _ calls: Int) throws {
+    let stage = try duo(angle: nil, ways: ways)
+    defer { stage.remove() }
+    try stage.test("1", [["do": "rotate", "to": "landscape"]])
+    try stage.write("", to: "lost-turn")
+    #expect(try stage.perform(isControlled: true).results.tests[0].steps.map(\.warnings) == [nil])
+    #expect(try moves(stage).filter { $0 == "control rotate landscapeLeft" }.count == calls)
+  }
+
+  /// Where XCTest moves the device itself, nobody else is asked.
+  @Test func anotherProgramIsForWhatXcodeCannotDo() throws {
+    let stage = try duo()
+    defer { stage.remove() }
+    try stage.test("1", [Self.fold("open"), ["do": "rotate", "to": "landscape"]])
+    #expect(try stage.perform(isControlled: true).results.hasPassed)
+    #expect(try moves(stage) == ["fold 0 cover", "rotate portrait", "launch", "sees fold cover", "fold 180 inner", "rotate landscape"])
+  }
+
+  @Test func aProgramThatDoesNotMoveTheDeviceIsNamed() throws {
+    let stage = try duo(angle: nil)
+    defer { stage.remove() }
+    try stage.test("1", [Self.fold("open")])
+    try stage.write("", to: "stays-closed")
+    #expect(try stage.perform(isControlled: true).results.tests[0].error == "step 1, Open the device: the cover screen is still lit after 30 s")
+    try stage.write("", to: "no-control")
+    let test = try stage.perform(isControlled: true).results.tests[0]
+    #expect(test.error == "control fold 0: the device has no hinge" && test.steps.isEmpty)
+    #expect(try moves(stage).last == "control fold 0")
+  }
+
+  @Test func aStopEndsTheProgram() throws {
+    let stage = try duo(angle: nil)
+    defer { stage.remove() }
+    try stage.test("1", [tap("home.play")])
+    try stage.write("", to: "hangs-control")
+    let began = Date.now
+    let results = try stage.perform(isControlled: true, isStopped: { stage.calls.contains { $0.hasPrefix("control") } }).results
+    #expect(Date.now.timeIntervalSince(began) < 30)  // It hangs for 60 s.
+    #expect(results.isStopped && results.tests.map(\.state) == [.stopped])
+  }
+
+  @Test func onlyAProgramCanBeTheControl() throws {
+    let stage = try Stage()
+    defer { stage.remove() }
+    for name in ["none", "list.json", "App.app"] {
+      let refusal = #expect(throws: Refusal.self) { try Control(stage.root.appending(path: name)) }
+      #expect(refusal?.text.hasSuffix("/\(name) is not a program: --control needs one that can be started") == true)
+    }
   }
 
   // MARK: Nobody moves the device

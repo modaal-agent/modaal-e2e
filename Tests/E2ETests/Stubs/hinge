@@ -1,0 +1,6 @@
+#!/bin/bash
+# Copyright (c) 2026 Modaal.dev
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Stands in for `hinge` 0.4.1. Each call is a line of `calls`.
+echo "hinge $*" >> "$(cd "$(dirname "$0")" && pwd)/calls"

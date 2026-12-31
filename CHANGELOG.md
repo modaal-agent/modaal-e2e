@@ -3,8 +3,9 @@
 ## 0.2.0
 
 - **iPhone Duo.** `launch.pose` says how far the device is open when the app starts, the step `fold` opens and closes it, and
-  `e2e run --pose open` runs the tests on the inner screen. That needs Xcode 27.3 and iOS 27.3.
-  [Tests on an iPhone Duo](https://github.com/modaal-agent/modaal-e2e/blob/0.2.0/docs/duo.md) shows such a run.
+  `e2e run --pose open` runs the tests on the inner screen. That needs Xcode 27.3 and iOS 27.3. With iOS 27.1 and 27.2,
+  `e2e run --control <program>` names another program that folds and turns the device: `Sample/control` has scripts for `hinge` and for
+  AXe. [Tests on an iPhone Duo](https://github.com/modaal-agent/modaal-e2e/blob/0.2.0/docs/duo.md) shows how to run them.
 - **Every way to hold the device.** `rotate` also takes `landscapeLeft`, `landscapeRight`, `portraitUpsideDown`, `faceUp` and `faceDown`,
   and `launch.orientation` the first three.
 - The format is `e2e/1.1`. A file with one of the new words names this version as its `schema`. A file of `e2e/1.0` stays as it is.

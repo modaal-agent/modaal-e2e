@@ -13,6 +13,7 @@ final class Session {
   private let app: App
   /// The app was there before the run: it is neither installed nor launched nor ended.
   private let isAttached: Bool
+  private let control: Control?
   /// The ending of a picture's file: the runner writes the kind that it names.
   private let pictures: String
   private let isStopped: () -> Bool
@@ -24,8 +25,8 @@ final class Session {
   private var log: Int32 = -1
   private var pid: pid_t?
   private var isVoiceOverOn = false
-  /// How far an iPhone Duo is open, as this session moved it. `nil`: not known.
-  private var pose: Pose?
+  /// How far an iPhone Duo is open and how it is held, as this session moved it. `nil`: not known.
+  private var pose: Pose?, held: String?
   /// How far it was open when the first runner started.
   private(set) var found: Pose?
   /// The app's language and region, such as `en_US`, and the language that VoiceOver has been given.
@@ -37,10 +38,10 @@ final class Session {
   private var remarks: [String] = []
 
   init(
-    _ app: App, on simulator: Simulator, isAttached: Bool, pictures: String, isStopped: @escaping () -> Bool,
+    _ app: App, on simulator: Simulator, isAttached: Bool, control: Control?, pictures: String, isStopped: @escaping () -> Bool,
     startRunner: @escaping () throws -> Runner
   ) {
-    (self.app, self.simulator, self.isAttached, self.pictures) = (app, simulator, isAttached, pictures)
+    (self.app, self.simulator, self.isAttached, self.control, self.pictures) = (app, simulator, isAttached, control, pictures)
     (self.isStopped, self.startRunner) = (isStopped, startRunner)
   }
 
@@ -85,8 +86,8 @@ final class Session {
     appearance = look
     // The inner screen of an iPhone Duo is wider than high when the device is held upright, for an app that allows only sideways too.
     let named = test.launch["orientation"]?.string, isInside = pose != nil && pose != .closed
-    let turn: JSON = ["do": "rotate", "to": .string(named ?? (isInside ? "portrait" : app.orientation(on: simulator.device)))]
-    _ = try ask(turn)
+    let way = named ?? (isInside ? "portrait" : app.orientation(on: simulator.device))
+    _ = try ask(turned(way))
     if let store {
       _ = try ask(.object(store))
       if simulator.storeFolder(app.bundle) == nil {
@@ -97,7 +98,11 @@ final class Session {
     try launch(test.launch)
     // Now the app has a window that shows which screen it is on, and whether it turned.
     try compare(pose)
-    if named != nil { noteTurn(try ask(turn, app: pid)) }
+    if isControlled {
+      try compare(way)
+    } else if named != nil {
+      noteTurn(try ask(turned(way), app: pid))
+    }
   }
 
   /// Leaves nothing open that the next test would find. `failed` also keeps what the screen showed.
@@ -162,7 +167,7 @@ final class Session {
       if pid == nil { try findApp(2) }
     case "pause": try pause(step.fields["seconds"]?.number ?? 0)
     case "return": try attach()
-    case "rotate": try send(step, canBeTent ? ["isTent": true] : [:], &result)
+    case "rotate": try rotate(step)
     case "fold": try fold(step)
     case "voiceOver.on": try turnVoiceOver(on: true)
     case "voiceOver.off": try turnVoiceOver(on: false)
@@ -188,7 +193,6 @@ final class Session {
     let answer = try reply(
       .object((message(step).object ?? [:]).merging(more) { $1 }), limit: step.timeout + own + typed + (isVoiceOverOn ? 30 : 5), app: needsApp ? pid : nil)
     result.warnings = answer["warnings"]?.strings
-    noteTurn(answer)
     result.issues = answer["issues"]?.array?.map {
       Results.Step.Issue(says: $0["says"]?.string ?? "", more: $0["more"]?.string ?? "", on: $0["on"]?.string ?? "")
     }
@@ -197,7 +201,7 @@ final class Session {
 
   // MARK: The device
 
-  private static let folding = "This simulator folds with Xcode 27.3 and iOS 27.3 or later"
+  private static let folding = "This simulator folds with Xcode 27.3 and iOS 27.3 or later, or with --control"
 
   private static func isStillLit(_ wanted: Pose, _ seconds: Double) -> String {
     "the \(wanted == .closed ? "inner" : "cover") screen is still lit after \(seconds.plain) s"
@@ -210,10 +214,13 @@ final class Session {
     _ = try move(step.angle ?? 0, to: nil, within: step.timeout)
   }
 
-  /// Folds the device before a test's first step.
+  /// Folds the device before a test's first step. Another program is not called for what the device has already, because it is slow.
   private func begin(in wanted: Pose) throws {
-    // Where nothing folds it, somebody may have opened it by hand: `compare` sees it.
-    if runner?.folds != true, wanted != .halfOpen { return }
+    if runner?.folds != true {
+      if wanted == pose { return }
+      // Somebody may have opened the device by hand: `compare` sees it.
+      if control == nil, wanted != .halfOpen { return }
+    }
     try fold(to: wanted, within: 10)
   }
 
@@ -233,11 +240,16 @@ final class Session {
     pose = wanted
   }
 
-  /// Gives the hinge an angle, and answers whether the pose's screen is lit then.
+  /// Gives the hinge an angle, and answers whether the pose's screen is lit then. Where XCTest cannot move the hinge, the program of
+  /// `--control` does.
   private func move(_ angle: Double, to pose: Pose?, within seconds: Double) throws -> Bool {
-    guard runner?.folds == true else { throw Failure(text: Session.folding) }
     var line: [String: JSON] = ["do": "fold", "angle": .number(angle), "timeout": .number(seconds)]
     if let pose { line["screen"] = .string(pose.screen) }
+    if runner?.folds != true {
+      guard let control else { throw Failure(text: Session.folding) }
+      try control("fold", angle.plain, on: simulator.udid, isStopped)
+      line["isMoved"] = true
+    }
     // The hinge may take 5 s, and the screen 5 s to stand still.
     let answer = try ask(.object(line), limit: seconds + 15, app: pid)
     remarks += answer["warnings"]?.strings ?? []
@@ -249,11 +261,55 @@ final class Session {
     guard let pose else { return }
     let answer = try ask(["do": "fold", "screen": .string(pose.screen), "isMoved": true, "timeout": 10], app: pid)
     guard answer["isLit"] == false else { return }
-    throw Failure(text: Session.isStillLit(pose, 10) + (runner?.folds == true ? "" : ". \(Session.folding)"))
+    let isLeftAlone = runner?.folds != true && control == nil
+    throw Failure(text: Session.isStillLit(pose, 10) + (isLeftAlone ? ". \(Session.folding)" : ""))
   }
 
   /// Whether an iPhone Duo can stand as a tent: its hinge has another angle than a pose's, or nobody knows it.
   private var canBeTent: Bool { simulator.folds && pose == nil }
+
+  /// Whether another program turns the device, because XCTest does not.
+  private var isControlled: Bool { control != nil && !simulator.turns }
+
+  /// The runner's line for a turn. Where XCTest does not turn the device, the program of `--control` has turned it before.
+  private func turned(_ way: String, within seconds: Double? = nil) throws -> JSON {
+    var line: [String: JSON] = ["do": "rotate", "to": .string(way)]
+    if let seconds { line["timeout"] = .number(seconds) }
+    if canBeTent { line["isTent"] = true }
+    if isControlled, let control {
+      let way = way == "landscape" ? "landscapeLeft" : way
+      if way != held {
+        held = nil
+        try control("rotate", way, on: simulator.udid, isStopped)
+        held = way
+      }
+      line.merge(["to": .string(way), "isMoved": true]) { $1 }
+    }
+    return .object(line)
+  }
+
+  /// The program of `--control` is called once more when the app has not turned.
+  private func turnedAgain(_ way: String) throws -> JSON {
+    held = nil
+    return try ask(turned(way), app: pid)
+  }
+
+  private func rotate(_ step: Step) throws {
+    let way = step.fields["to"]?.string ?? ""
+    var answer = try ask(turned(way, within: step.timeout), app: pid)
+    // `hinge` 0.4.1 said that all was well, and the device had not turned: 2 of 143 turns with iOS 27.1 and 27.2, on a busy Mac.
+    if isControlled, isLeftBehind(answer) { answer = try turnedAgain(way) }
+    remarks += answer["warnings"]?.strings ?? []
+    noteTurn(answer)
+  }
+
+  /// Whether the app stands as the device should be held. AXe turns the device by what the screen shows, and the closed device's Home Screen
+  /// stays upright. So the program can have turned it otherwise before the app was in front.
+  private func compare(_ way: String) throws {
+    var answer = try ask(turned(way, within: 2), app: pid)
+    if answer["isTurned"] == false { answer = try turnedAgain(way) }
+    noteTurn(answer)
+  }
 
   /// Whether the app has not turned and should have. On the inner screen of an iPhone Duo every app turns, whatever its `Info.plist` allows.
   private func isLeftBehind(_ answer: JSON) -> Bool {
@@ -264,7 +320,8 @@ final class Session {
   private func noteTurn(_ answer: JSON) {
     guard isLeftBehind(answer) else { return }
     remarks.append(
-      simulator.turns ? "The app did not turn with the device." : "This simulator does not turn. An iPhone Duo's turns with iOS 27.3 and later.")
+      simulator.turns || control != nil
+        ? "The app did not turn with the device." : "This simulator does not turn. An iPhone Duo's turns with iOS 27.3 and later, or with --control.")
   }
 
   // MARK: The app

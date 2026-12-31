@@ -36,6 +36,7 @@ let usage = """
   run:
     --out <folder>            result.json, the pictures and the app's logs. Left out: .build/e2e/<time>
     --pictures png|jpeg       how the pictures are written. Left out: png
+    --control <program>       folds and turns an iPhone Duo where Xcode does not: docs/duo.md
     --cache <folder>          where the runner is built. Left out: ~/Library/Caches/modaal-e2e
 
   The exit status is 0 when all is well, 1 when a test failed or has an error, 2 when nothing could start, and 128 and the
@@ -69,7 +70,7 @@ func check(_ words: [String]) throws -> Int32 {
 }
 
 func run(_ words: [String]) throws -> Int32 {
-  let own = ["--attach", "--udid", "--out", "--pictures", "--cache"]
+  let own = ["--attach", "--udid", "--out", "--pictures", "--control", "--cache"]
   let arguments = try Arguments(words, flags: ["--json"], values: Arguments.ofTests + own)
   guard let udid = arguments.value("--udid") else { throw Arguments.Misuse(text: "name a booted simulator with --udid: xcrun simctl list devices booted") }
   let subject: Run.Subject
@@ -79,7 +80,7 @@ func run(_ words: [String]) throws -> Int32 {
   default: throw Arguments.Misuse(text: "name the app with --app, or the one that runs with --attach")
   }
   guard let pictures = Run.Pictures(rawValue: arguments.value("--pictures") ?? "png") else { throw Arguments.Misuse(text: "--pictures is png or jpeg") }
-  let xcode = try Xcode(), simulator = try Simulator(udid, simctl: xcode.simctl)
+  let xcode = try Xcode(), simulator = try Simulator(udid, simctl: xcode.simctl), control = try arguments.path("--control").map(Control.init)
   let pose = try arguments.pose(folds: simulator.folds), (folder, tests) = try arguments.tests(for: simulator.device, pose)
   if let finding = folder.findings.first(where: { $0.severity == .error }) { throw Refusal("\(finding.file.path) \(finding.pointer): \(finding.text)") }
   if tests.isEmpty { throw Refusal("there are no tests in \(folder.url.path)") }
@@ -95,7 +96,7 @@ func run(_ words: [String]) throws -> Int32 {
   }
   defer { rmdir(out.path) }  // When it is empty: nothing could start.
   let results = try Run(
-    subject, on: simulator, xcode: xcode, out: out, cache: cache, pictures: pictures, pose: pose, isStopped: { stopSignal != 0 }
+    subject, on: simulator, xcode: xcode, out: out, cache: cache, pictures: pictures, pose: pose, control: control, isStopped: { stopSignal != 0 }
   ) { event in
     if isJSON { print(event.line) } else { printer.print(event, out: out) }
   }.perform(tests, of: folder.url, command: version)
