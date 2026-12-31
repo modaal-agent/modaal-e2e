@@ -191,7 +191,8 @@ final class Session {
     let arguments = (launch["arguments"]?.strings ?? []) + ["-AppleLanguages", "(\(launch["language"]?.string ?? "en"))", "-AppleLocale", locale]
     pid = try simulator.launch(app.bundle, arguments, log: log)
     let began = ContinuousClock.now
-    do { try attach() } catch where hasAppEnded {}
+    // An app that was stuck has been ended from here. The error says that.
+    do { try attach() } catch where hasAppEnded && stack == nil {}
     if hasAppEnded { throw Failure(text: "the app ended \(began.passed.short) s after its launch") }
   }
 

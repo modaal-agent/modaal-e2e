@@ -83,9 +83,10 @@ final class Runner: XCTestCase {
   }
 
   /// The app was launched by the command. XCTest that saw an earlier process of the app end holds the app for "not running" until
-  /// it hears of the new one, 50 to 60 ms later, and would launch it a second time, without its arguments and its log.
+  /// it hears of the new one, 50 to 60 ms later, and would launch it a second time, without its arguments and its log. On a Mac with a
+  /// load of 750 it had not heard of it after 30 s, once in 470 launches.
   private func attach() throws -> [String: Any] {
-    _ = try wait(30) { app.state == .notRunning ? nil : true }
+    if try wait(90, { app.state == .notRunning ? nil : true }) == nil { throw StepError("XCTest did not see the app in 90 s") }
     app.activate()
     try fillScreen()
     // An XCUIApplication does not tell its process id, its description does. The command compares it with the one it launched.

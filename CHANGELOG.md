@@ -2,6 +2,10 @@
 
 ## 0.2.0
 
+- On a very busy Mac a test could fail with "the app ended 114.0 s after its launch": XCTest had not heard of the app after 30 s, and
+  launched it a second time. Now the runner waits up to 90 s for XCTest, and does not launch the app.
+- A test whose app was stuck after its launch failed with "the app ended 64.0 s after its launch". Now it says "the app did not answer
+  for 60 s".
 - The folder of the tests can be a link. The command said that there were no tests in it.
 
 ## 0.1.2 (2026-12-30)
