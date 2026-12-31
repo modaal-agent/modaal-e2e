@@ -16,10 +16,13 @@ swift test                  # the package's tests, without a simulator
 scripts/sample.sh <udid>    # the sample's tests, on a booted simulator with iOS 27
 ```
 
-`scripts/sample.sh <udid> game link` runs two of the sample's tests. `scripts/simulator.sh iphone` boots a simulator of the newest
-iOS and prints its udid; it takes one that you have.
+`scripts/sample.sh <udid> game link` runs two of the sample's tests, and `scripts/sample.sh <udid> --pose open` runs them all on an iPhone
+Duo that is open. `scripts/simulator.sh iphone` boots a simulator of the newest iOS and prints its udid; it takes one that you have.
 
-CI runs the same, the sample on an iPhone and on an iPad: `.github/workflows/ci.yml`.
+CI runs the same: the sample on an iPhone, on an iPad and on an iPhone Duo, closed and open, and the tests that turn the device on an
+iPhone SE (`.github/workflows/ci.yml`). The scripts in `Sample/control` call programs that CI does not have. After a change to them run
+the sample on an iPhone Duo with iOS 27.2: `scripts/sample.sh <udid> --pose open --control Sample/control/hinge.sh`. Of its tests only
+`upside-down-and-flat` fails there, because neither program can lay the device flat.
 
 ## Where things are
 

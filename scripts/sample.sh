@@ -2,12 +2,12 @@
 # Copyright (c) 2026 Modaal.dev
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# sample.sh <udid> [test …]
-# Builds e2e and the sample app, and runs the sample's tests on a booted simulator. With no test named it runs all: those in
-# Sample/e2e have to pass, and those in Sample/failing have to fail as Sample/failing/expected.txt says.
+# sample.sh <udid> [test or option of `e2e run` …]
+# Builds e2e and the sample app, and runs the sample's tests on a booted simulator. Those in Sample/e2e have to pass. With nothing after
+# the udid it goes on with those in Sample/failing, which have to fail as Sample/failing/expected.txt says.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-udid=${1:?"usage: scripts/sample.sh <udid of a booted simulator> [test …]"}
+udid=${1:?"usage: scripts/sample.sh <udid of a booted simulator> [test, or option of e2e run …]"}
 shift
 
 swift build --product e2e
