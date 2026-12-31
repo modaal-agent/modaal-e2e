@@ -46,6 +46,7 @@ test files:
 | `store.start` | opens the App Store session: `config`, the path of the `.storekit` file, and `dialogs` and `storefront` of the test |
 | `store.transactions` | the answer has `transactions`, each with `product`, `isPurchased`, `isRefunded`, `isPending`, `renews`, `purchased` and `expires`, both in seconds since 1970. `store.expect` is compared by `e2e` |
 | `clean` | closes what a test left open: VoiceOver, the App Store's sheet, its message after a purchase, and the store session. It is the first step of a new runner and comes after each test. An app that ran before the run gets none: only `voiceOver.off`, after a test that turned VoiceOver on |
+| `ended` | comes after `e2e` has ended the app. The runner waits until XCTest has heard of it, for the `timeout` at most. Before, it would look for a window that has gone |
 | `quit` | ends the runner |
 
 `e2e` itself performs `launch`, `end`, `open`, `pause`, `store.expect` and the comparison of `voiceOver`, and it puts shared steps in

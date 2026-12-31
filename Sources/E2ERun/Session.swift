@@ -133,9 +133,16 @@ final class Session {
     if !isAttached || isVoiceOverOn {
       do { _ = try runner?.ask(["do": isAttached ? "voiceOver.off" : "clean"], isLast: true) } catch { leaveRunner() }
     }
-    if !isAttached { simulator.end(app.bundle) }
+    if !isAttached {
+      simulator.end(app.bundle)
+      do { _ = try runner?.ask(Session.ended, isLast: true) } catch { leaveRunner() }
+    }
     return (picture, elements)
   }
+
+  /// For an app that has been ended from here. XCTest can hold it for running a moment longer, and the runner then looks for a window that has
+  /// gone: on GitHub's Mac a test failed so at its start, right after the end of the one before it (iOS 27.3).
+  private static let ended: JSON = ["do": "ended", "timeout": 10]
 
   func quit() {
     runner?.quit()
@@ -168,6 +175,7 @@ final class Session {
     case "end":
       simulator.end(app.bundle)
       pid = nil
+      _ = try ask(Session.ended)
     case "open":
       try simulator.open(step.fields["url"]?.string ?? "")
       // An app that had ended runs 0.45 s after its link was opened (iOS 27.2). The system can also ask first whether it may.

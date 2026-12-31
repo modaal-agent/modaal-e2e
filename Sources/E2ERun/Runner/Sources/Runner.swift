@@ -91,6 +91,7 @@ final class Runner: XCTestCase {
       try comesToFront(step.timeout)
       return ["issues": try audit(step.timeout)]
     case "clean": clean()
+    case "ended": _ = try wait(step.timeout) { isInFront ? nil : true }
     case "stop", "quit": break
     case let verb where verb.hasPrefix("store."): return try perform(store: step)
     case let verb where verb.hasPrefix("voiceOver"): return try perform(voiceOver: step)

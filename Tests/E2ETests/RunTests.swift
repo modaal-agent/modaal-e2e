@@ -195,7 +195,9 @@ import Testing
     #expect(results.tests.map(\.state) == [.stopped, .stopped])
     #expect(results.tests[0].steps.map(\.state) == [.passed])
     #expect(results.tests[0].error == nil)
-    #expect(stage.calls.suffix(3) == [#"runner {"do":"clean"}"#, "simctl terminate \(Stage.udid) dev.example.app", #"runner {"do":"quit"}"#])
+    #expect(stage.calls.suffix(4) == [
+      #"runner {"do":"clean"}"#, "simctl terminate \(Stage.udid) dev.example.app", #"runner {"do":"ended","timeout":10}"#, #"runner {"do":"quit"}"#,
+    ])
   }
 
   /// The build of the runner, and a `simctl` that does not come to its end.
