@@ -35,7 +35,7 @@ final class Runner: XCTestCase {
   }
 
   private func answer(_ step: Step) -> [String: Any] {
-    // While the runner waited for the line, XCTest could not take note of an app that ended.
+    // XCTest takes note of an app that ended while the run loop runs. The line can have been there at once.
     RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.01))
     (warnings, issue) = ([], nil)
     var answer: [String: Any]
@@ -188,7 +188,7 @@ final class Runner: XCTestCase {
   func rest(_ seconds: Double) throws {
     let end = Date(timeIntervalSinceNow: seconds)
     repeat {
-      if line.isAsked { throw StepError("stopped") }
+      if line.isAsked() { throw StepError("stopped") }
       RunLoop.current.run(until: min(end, Date(timeIntervalSinceNow: 0.1)))
     } while Date() < end
   }

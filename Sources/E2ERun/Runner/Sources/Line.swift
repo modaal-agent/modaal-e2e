@@ -22,7 +22,8 @@ final class Line {
     if status != 0 { throw StepError("no command on port \(port): \(String(cString: strerror(errno)))") }
   }
 
-  /// The next line, or `nil` once the command has gone.
+  /// The next line, or `nil` once the command has gone. The run loop goes on meanwhile: when another program turns the device while the
+  /// runner's own screen is in front, the system waits until that screen has answered, and opens no app before (iOS 27.2).
   func read() -> [String: Any]? {
     while true {
       if let end = buffer.firstIndex(of: 10) {
@@ -30,6 +31,7 @@ final class Line {
         buffer = Data(buffer[(end + 1)...])
         return (try? JSONSerialization.jsonObject(with: line)) as? [String: Any]
       }
+      while !isAsked(within: 10) { autoreleasepool { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.001)) } }
       var chunk = [UInt8](repeating: 0, count: 65536)
       let count = recv(socket, &chunk, chunk.count, 0)
       if count <= 0 { return nil }
@@ -37,10 +39,10 @@ final class Line {
     }
   }
 
-  /// Whether the command has sent the next line, or has gone.
-  var isAsked: Bool {
+  /// Whether the command has sent the next line, or has gone, now or `within` some milliseconds.
+  func isAsked(within milliseconds: Int32 = 0) -> Bool {
     var poll = pollfd(fd: socket, events: Int16(POLLIN), revents: 0)
-    return !buffer.isEmpty || Darwin.poll(&poll, 1, 0) > 0
+    return !buffer.isEmpty || Darwin.poll(&poll, 1, milliseconds) > 0
   }
 
   func write(_ object: [String: Any]) {

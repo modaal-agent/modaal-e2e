@@ -50,7 +50,8 @@ test files:
 
 `e2e` itself performs `launch`, `end`, `open`, `pause`, `store.expect` and the comparison of `voiceOver`, and it puts shared steps in
 place of a `use`. Where XCTest cannot fold or turn an iPhone Duo, it calls the program of `--control` first, and sends the line with
-`isMoved`: true. So the runner waits for the app in the same way, whoever moved the device.
+`isMoved`: true. So the runner waits for the app in the same way, whoever moved the device. While the program is at work the runner waits
+for its next line, and its run loop goes on: the system opens no app until the screen in front, here the runner's own, has answered a turn.
 
 ## Ending a step early
 
