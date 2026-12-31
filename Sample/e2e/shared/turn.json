@@ -1,0 +1,14 @@
+{
+  "schema": "e2e/1.1",
+  "title": "The device is held: ${way}",
+  "about": "The row shows Large and Small in turn, so `size` is the one that comes after this double tap.",
+  "steps": [
+    { "do": "rotate", "to": "${way}" },
+    { "do": "scrollTo", "on": { "id": "home.held" } },
+    { "do": "expect", "on": { "id": "home.held" }, "value": "${way}" },
+    { "do": "scrollTo", "on": { "id": "home.size" }, "direction": "down" },
+    { "do": "doubleTap", "on": { "id": "home.size" } },
+    { "do": "expect", "on": { "id": "home.size" }, "text": "${size}" },
+    { "do": "screenshot", "name": "${way}" }
+  ]
+}

@@ -7,6 +7,8 @@ import Foundation
 struct Check {
   let file: URL
   private(set) var findings: [Finding] = []
+  /// The minor version of the format that the file names.
+  private var minor = Form.version.minor
 
   init(_ file: URL) { self.file = file }
 
@@ -26,6 +28,7 @@ struct Check {
     }
     for field in fields {
       if let value = object[field.name] {
+        since(field.name, "\(pointer)/\(field.name)")
         kind(value, field.kind, "\(pointer)/\(field.name)")
       } else if field.isRequired {
         add(pointer, "has no `\(field.name)`")
@@ -34,6 +37,12 @@ struct Check {
     for group in oneOf where group.filter({ object[$0] != nil }).count != 1 {
       add(pointer, "needs one of these keys: \(group.joined(separator: ", "))")
     }
+  }
+
+  /// Finds a verb, a key or a value that is newer than the version that the file names.
+  private mutating func since(_ word: String, _ pointer: String) {
+    guard let since = Form.since[word], since > minor else { return }
+    add(pointer, "`\(word)` came with e2e/\(Form.version.major).\(since). Name this version as the file's `schema`")
   }
 
   // MARK: Values
@@ -55,8 +64,11 @@ struct Check {
       if (value.number ?? 0) <= 0 { add(pointer, "is not a number above 0") }
     case .days:
       if (value.number ?? -1) < 0 { add(pointer, "is not a number, 0 or more") }
+    case .degrees:
+      if !(0...180).contains(value.number ?? -1) { add(pointer, "is not a number from 0 to 180") }
     case .choice(let choices):
-      if !choices.contains(value.string ?? "") { add(pointer, "is not one of: \(choices.joined(separator: ", "))") }
+      guard let choice = value.string, choices.contains(choice) else { return add(pointer, "is not one of: \(choices.joined(separator: ", "))") }
+      since(choice, pointer)
     case .number(let choices):
       if !choices.contains(where: { Double($0) == value.number }) {
         add(pointer, "is not one of: \(choices.map(String.init).joined(separator: ", "))")
@@ -117,13 +129,13 @@ struct Check {
   }
 
   private mutating func version(_ value: JSON, _ pointer: String) {
-    let own = "e2e/\(Form.version.major).\(Form.version.minor)"
     let parts = value.string?.split(separator: "/") ?? []
     let numbers = parts.last?.split(separator: ".").compactMap { Int($0) } ?? []
-    guard parts.count == 2, parts[0] == "e2e", numbers.count == 2 else { return add(pointer, "is not `\(own)`") }
+    guard parts.count == 2, parts[0] == "e2e", numbers.count == 2 else { return add(pointer, "is not `\(Form.versionName)`") }
     if numbers[0] != Form.version.major || numbers[1] > Form.version.minor {
-      add(pointer, "is \(value.string ?? ""), and this command reads \(own). Update the command")
+      return add(pointer, "is \(value.string ?? ""), and this command reads \(Form.versionName). Update the command")
     }
+    minor = numbers[1]
   }
 
   // MARK: Steps
@@ -137,6 +149,7 @@ struct Check {
       return nil
     }
     let before = findings.count
+    since(name, "\(pointer)/do")
     let common = verb.driver == .file ? [] : Form.everyStep.fields
     keys(object, verb.fields + common, verb.oneOf, pointer, beside: ["do"])
     if verb.name == "expect" {
@@ -154,7 +167,8 @@ struct Check {
 extension Test {
   /// What only shows in the test as a whole.
   static func findings(
-    in steps: [Step], of file: URL, isFresh: Bool, launch: [String: JSON], store: [String: JSON]?, config: URL?, products: StoreKitFile?
+    in steps: [Step], of file: URL, isFresh: Bool, launch: [String: JSON], pose: Pose?, isForCover: Bool, store: [String: JSON]?, config: URL?,
+    products: StoreKitFile?
   ) -> [Finding] {
     var findings: [Finding] = []
     if store != nil, !isFresh {
@@ -163,12 +177,14 @@ extension Test {
       findings.append(Finding(.error, file, "/store", "has no .storekit file: name it with `--storekit`, or as its `config`"))
     }
     if !isFresh, !launch.isEmpty { findings.append(Finding(.warning, file, "/launch", "is not used: the test goes on with the app as it is")) }
+    if isForCover, let pose, pose != .closed { findings.append(Finding(.error, file, "/launch/pose", "is `\(pose.rawValue)`, and \(coverOnly)")) }
 
     var known: [JSON: [String: JSON]] = [:], hasActed = false
     for step in steps {
       func add(_ severity: Finding.Severity, _ key: String, _ text: String) { findings.append(Finding(severity, step.file, step.pointer + key, text)) }
 
       if step.verb.driver == .store, store == nil { add(.error, "", "needs a `store` in the test: `\"store\": {}`") }
+      if isForCover, let angle = step.angle, angle > 0 { add(.error, "", "opens the device, and \(coverOnly)") }
       if let products {
         for field in step.verb.fields {
           guard let value = step.fields[field.name] else { continue }

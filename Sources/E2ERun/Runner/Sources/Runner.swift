@@ -13,7 +13,9 @@ final class Runner: XCTestCase {
   var store: SKTestSession?
   private var line: Line!
   private var warnings: [String] = []
-  private var issue: String?
+  var issue: String?
+  /// How the device is held. One that is laid flat keeps the app as it was.
+  var held = UIDeviceOrientation.portrait
 
   func testSteps() throws {
     continueAfterFailure = true
@@ -21,9 +23,9 @@ final class Runner: XCTestCase {
     line = try Line(port: UInt16(environment["E2E_PORT"] ?? "") ?? 0)
     bundle = environment["E2E_APP"] ?? ""
     app = XCUIApplication(bundleIdentifier: bundle)
-    line.write([
-      "token": environment["E2E_TOKEN"] ?? "", "os": UIDevice.current.systemVersion, "device": UIDevice.current.name,
-    ])
+    held = XCUIDevice.shared.orientation
+    let hello = ["token": environment["E2E_TOKEN"] ?? "", "os": UIDevice.current.systemVersion, "device": UIDevice.current.name]
+    line.write(position.merging(hello) { $1 })
     while let step = line.read() {
       // XCTest keeps the pictures of a test method until it returns, and this method is the whole run. With a pool per step
       // the runner stays at 80 MB; without one it grew by 150 MB a minute.
@@ -33,6 +35,8 @@ final class Runner: XCTestCase {
   }
 
   private func answer(_ step: Step) -> [String: Any] {
+    // XCTest takes note of an app that ended while the run loop runs. The line can have been there at once.
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.01))
     (warnings, issue) = ([], nil)
     var answer: [String: Any]
     do {
@@ -54,6 +58,15 @@ final class Runner: XCTestCase {
     if issue.severity == .warning { warnings.append(text) } else { self.issue = text }
   }
 
+  /// What `look` gives, or `nil` when XCTest notes a failure for it.
+  func quietly<Value>(_ look: () -> Value) -> Value? {
+    let known = issue
+    defer { issue = known }
+    issue = nil
+    let value = look()
+    return issue == nil ? value : nil
+  }
+
   private func perform(_ step: Step) throws -> [String: Any] {
     switch step.verb {
     case "attach", "return": return try attach()
@@ -63,17 +76,22 @@ final class Runner: XCTestCase {
       if try wait(step.timeout, { app.state == .runningForeground ? nil : true }) == nil {
         throw StepError("the app is still in front after \(step.timeout.plain) s")
       }
-    case "rotate": return try rotate(toLandscape: step.text("to") == "landscape", within: min(step.timeout, 5))
+    case "front":
+      XCUIApplication(bundleIdentifier: Bundle.main.bundleIdentifier ?? "").activate()
+      try screenSettled()
+    case "rotate": return try rotate(step)
+    case "fold": return try fold(step)
     case "tap", "doubleTap", "press", "type", "clear", "swipe", "drag", "scrollTo": try touch(step)
     case "expect": try expect(step)
     case "screenshot": try takePicture(step)
     case "elements":
       if app.state == .notRunning { throw StepError("the app does not run") }
-      return ["app": isInFront ? elements(of: app) : [], "system": elements(of: springboard)]
+      return ["app": isInFront ? elements(of: nil) : [], "system": elements(of: "system")]
     case "audit":
       try comesToFront(step.timeout)
       return ["issues": try audit(step.timeout)]
     case "clean": clean()
+    case "ended": _ = try wait(step.timeout) { isInFront ? nil : true }
     case "stop", "quit": break
     case let verb where verb.hasPrefix("store."): return try perform(store: step)
     case let verb where verb.hasPrefix("voiceOver"): return try perform(voiceOver: step)
@@ -83,9 +101,10 @@ final class Runner: XCTestCase {
   }
 
   /// The app was launched by the command. XCTest that saw an earlier process of the app end holds the app for "not running" until
-  /// it hears of the new one, 50 to 60 ms later, and would launch it a second time, without its arguments and its log.
+  /// it hears of the new one, 50 to 60 ms later, and would launch it a second time, without its arguments and its log. On a Mac with a
+  /// load of 750 it had not heard of it after 30 s, once in 470 launches.
   private func attach() throws -> [String: Any] {
-    _ = try wait(30) { app.state == .notRunning ? nil : true }
+    if try wait(90, { app.state == .notRunning ? nil : true }) == nil { throw StepError("XCTest did not see the app in 90 s") }
     app.activate()
     try fillScreen()
     // An XCUIApplication does not tell its process id, its description does. The command compares it with the one it launched.
@@ -112,21 +131,6 @@ final class Runner: XCTestCase {
     guard try wait(5, { zoom.exists ? true : nil }) != nil else { return }
     tap(zoom)
     _ = try wait(5) { sides(app) == sides(springboard) ? true : nil }
-  }
-
-  /// Turns the device, and waits until the app's window has turned with it. On a slow Mac that took 1.6 s at most; a window that does not
-  /// turn costs all the `seconds`.
-  private func rotate(toLandscape: Bool, within seconds: Double) throws -> [String: Any] {
-    XCUIDevice.shared.orientation = toLandscape ? .landscapeLeft : .portrait
-    guard isInFront else { return [:] }
-    let isTurned = try wait(seconds) { () -> Bool? in
-      let size = window.frame.size
-      // An open iPhone Duo, 951 × 669 points, is wider than high when it is held upright. No other iPhone's short side has more than 466.
-      let isOpen = UIDevice.current.userInterfaceIdiom == .phone && min(size.width, size.height) > 600
-      return (size.width > size.height) == (toLandscape != isOpen) ? true : nil
-    } != nil
-    try screenSettled(around: window.frame)
-    return ["isTurned": isTurned]
   }
 
   /// Closes what a test left open. Each of them spoils the next test: VoiceOver, the App Store's sheet, and its message after a
@@ -185,7 +189,7 @@ final class Runner: XCTestCase {
   func rest(_ seconds: Double) throws {
     let end = Date(timeIntervalSinceNow: seconds)
     repeat {
-      if line.isAsked { throw StepError("stopped") }
+      if line.isAsked() { throw StepError("stopped") }
       RunLoop.current.run(until: min(end, Date(timeIntervalSinceNow: 0.1)))
     } while Date() < end
   }

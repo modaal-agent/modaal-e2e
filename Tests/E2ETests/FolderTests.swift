@@ -8,16 +8,16 @@ import Testing
 
 /// A file of the format, without the keys that every one has.
 private func file(_ title: String = "A test", _ keys: [String: JSON] = [:], steps: [JSON] = [["do": "home"]]) -> JSON {
-  .object(["schema": "e2e/1.0", "title": .string(title), "steps": .array(steps)].merging(keys) { $1 })
+  .object(["schema": "e2e/1.1", "title": .string(title), "steps": .array(steps)].merging(keys) { $1 })
 }
 
-private func settings(_ keys: [String: JSON]) -> JSON { .object(["schema": "e2e/1.0"].merging(keys) { $1 }) }
+private func settings(_ keys: [String: JSON]) -> JSON { .object(["schema": "e2e/1.1"].merging(keys) { $1 }) }
 
 /// The folder with these files, or a folder in it.
-private func read(_ files: [String: JSON], _ path: String = "", device: Device = .iphone) throws -> TestFolder {
+private func read(_ files: [String: JSON], _ path: String = "", device: Device = .iphone, pose: Pose = .closed) throws -> TestFolder {
   let scratch = try Scratch(files)
   defer { scratch.remove() }
-  return TestFolder(scratch.url.appending(path: path), device: device)
+  return TestFolder(scratch.url.appending(path: path), device: device, pose: pose)
 }
 
 extension TestFolder {
@@ -45,6 +45,15 @@ extension TestFolder {
     #expect(folder.tests.map(\.id) == ["a"])
   }
 
+  /// So several apps can have one folder of tests.
+  @Test func theFolderCanBeALink() throws {
+    let scratch = try Scratch(["common/a.json": file("A")])
+    defer { scratch.remove() }
+    let link = scratch.url.appending(path: "e2e")
+    try FileManager.default.createSymbolicLink(at: link, withDestinationURL: scratch.url.appending(path: "common"))
+    #expect(TestFolder(link).tests.map(\.file.path) == [link.appending(path: "a.json").path])
+  }
+
   @Test func aTestHasTheKeysOfItsFile() throws {
     let folder = try read([
       "all.json": file(
@@ -58,6 +67,18 @@ extension TestFolder {
     #expect(all.store == ["config": "/App.storekit", "storefront": "DEU"])
     #expect(all.isFresh)
     #expect(running.store == nil && running.device == nil && !running.isFresh && running.canRun)
+  }
+
+  @Test(arguments: [
+    ([:], [["do": "home"]], false, false), (["launch": ["pose": "closed"]], [["do": "home"]], true, false), ([:], [["do": "fold", "to": "open"]], true, false),
+    ([:], [["do": "fold", "angle": 30, "optional": true]], false, false), (["launch": ["voiceOver": true]], [["do": "home"]], false, true),
+    ([:], [["do": "voiceOver.on"]], false, true), ([:], [["do": "voiceOver.off"]], false, false),
+    (["launch": ["voiceOver": true, "pose": "closed"]], [["do": "fold", "to": "closed"]], true, true),
+  ] as [([String: JSON], [JSON], Bool, Bool)])
+  func aTestSaysWhichDevicesItIsFor(_ keys: [String: JSON], _ steps: [JSON], _ folds: Bool, _ isForCover: Bool) throws {
+    let folder = try read(["test.json": file("A", keys, steps: steps)]), test = try #require(folder["test"])
+    #expect(folder.said.isEmpty)
+    #expect((test.folds, test.isForCover) == (folds, isForCover))
   }
 
   // MARK: Shared steps and values
@@ -88,6 +109,18 @@ extension TestFolder {
     // A test for one kind of device has that one's steps wherever it is read.
     let own = try read(files.merging(["test.json": file("Own", ["device": "ipad"], steps: [["do": "use", "steps": "touch"]])]) { $1 }, device: .iphone)
     #expect(own["test"]?.steps.map(\.says) == ["Tap large"])
+  }
+
+  @Test func anOpenDeviceCanHaveSharedStepsOfItsOwn() throws {
+    let use: [JSON] = [["do": "use", "steps": "touch"]]
+    let files: [String: JSON] = [
+      "any.json": file(steps: use), "closed.json": file("A", ["launch": ["pose": "closed"]], steps: use), "half.json": file("A", ["launch": ["pose": "halfOpen"]], steps: use),
+      "ipad.json": file("A", ["device": "ipad"], steps: use), "shared/touch.json": file(steps: [tap("small")]), "shared/touch.open.json": file(steps: [tap("inner")]),
+      "shared/touch.ipad.json": file(steps: [tap("large")]),
+    ]
+    let closed = try read(files), open = try read(files, pose: .open)
+    #expect(closed.tests.map { $0.steps.map(\.says) } == [["Tap small"], ["Tap small"], ["Tap inner"], ["Tap large"]])
+    #expect(open.tests.map { $0.steps.map(\.says) } == [["Tap inner"], ["Tap small"], ["Tap inner"], ["Tap large"]])
   }
 
   // MARK: Settings
@@ -152,9 +185,21 @@ extension TestFolder {
     (["schema": "e2e/1.0", "title": "A"], "test.json  error: has no `steps`"),
     (["schema": "e2e/1.0", "title": "A", "steps": []], "test.json /steps error: is not a list of steps"),
     (["schema": "e2e/1.0", "title": "A", "steps": [["do": "home"]], "tag": "x"], "test.json /tag error: is not a key here. The keys: schema, title, about, target, device, start, launch, store, steps"),
-    (["schema": "e2e/1.7", "title": "A", "steps": [["do": "home"]]], "test.json /schema error: is e2e/1.7, and this command reads e2e/1.0. Update the command"),
-    (["schema": "e2e/2.0", "title": "A", "steps": [["do": "home"]]], "test.json /schema error: is e2e/2.0, and this command reads e2e/1.0. Update the command"),
-    (["schema": "e2e", "title": "A", "steps": [["do": "home"]]], "test.json /schema error: is not `e2e/1.0`"),
+    (["schema": "e2e/1.7", "title": "A", "steps": [["do": "home"]]], "test.json /schema error: is e2e/1.7, and this command reads e2e/1.1. Update the command"),
+    (["schema": "e2e/2.0", "title": "A", "steps": [["do": "home"]]], "test.json /schema error: is e2e/2.0, and this command reads e2e/1.1. Update the command"),
+    (["schema": "e2e", "title": "A", "steps": [["do": "home"]]], "test.json /schema error: is not `e2e/1.1`"),
+    (["schema": "e2e/1.0", "title": "A", "steps": [["do": "fold", "to": "open"]]],
+      "test.json /steps/0/do error: `fold` came with e2e/1.1. Name this version as the file's `schema`"),
+    (["schema": "e2e/1.0", "title": "A", "steps": [["do": "rotate", "to": "faceUp"]]],
+      "test.json /steps/0/to error: `faceUp` came with e2e/1.1. Name this version as the file's `schema`"),
+    (["schema": "e2e/1.0", "title": "A", "launch": ["pose": "open"], "steps": [["do": "home"]]],
+      "test.json /launch/pose error: `pose` came with e2e/1.1. Name this version as the file's `schema`"),
+    (["schema": "e2e/1.1", "title": "A", "launch": ["orientation": "faceUp"], "steps": [["do": "home"]]],
+      "test.json /launch/orientation error: is not one of: portrait, landscape, landscapeLeft, landscapeRight, portraitUpsideDown"),
+    (["schema": "e2e/1.1", "title": "A", "launch": ["pose": "open", "voiceOver": true], "steps": [["do": "home"]]],
+      "test.json /launch/pose error: is `open`, and VoiceOver works on the cover screen only (iOS 27.3)"),
+    (["schema": "e2e/1.1", "title": "A", "steps": [["do": "voiceOver.on"], ["do": "fold", "to": "closed"], ["do": "fold", "angle": 30]]],
+      "test.json /steps/2 error: opens the device, and VoiceOver works on the cover screen only (iOS 27.3)"),
     (["schema": "e2e/1.0", "title": "A", "steps": [["do": "home"]], "launch": ["permissions": ["photo": "grant"]]],
       "test.json /launch/permissions/photo error: is not one of: all, calendar, contacts, contacts-limited, location, location-always, media-library, microphone, motion, photos, photos-add, reminders, siri"),
     (["schema": "e2e/1.0", "title": "A", "steps": [["do": "home"]], "launch": ["permissions": ["photos": "yes"]]],
@@ -179,6 +224,23 @@ extension TestFolder {
     try #require(folder.said.count == 1)
     #expect(folder.said[0].hasPrefix("test.json  error: is not JSON: "))
     #expect(folder["test"]?.canRun == false)
+  }
+
+  /// A file names the version it needs, not the one of the test that uses it.
+  @Test func sharedStepsNameAVersionOfTheirOwn() throws {
+    let folder = try read([
+      "test.json": ["schema": "e2e/1.0", "title": "A", "steps": [["do": "use", "steps": "new"], ["do": "use", "steps": "old"]]],
+      "shared/new.json": file(steps: [["do": "fold", "to": "open"]]),
+      "shared/old.json": ["schema": "e2e/1.0", "title": "B", "steps": [["do": "fold", "to": "open"]]],
+    ])
+    #expect(folder.said == ["old.json /steps/0/do error: `fold` came with e2e/1.1. Name this version as the file's `schema`"])
+  }
+
+  @Test func aPoseIsForOneTestOrForARun() throws {
+    let folder = try read(["settings.json": settings(["defaults": ["launch": ["pose": "open"]]]), "test.json": file()])
+    #expect(folder.said == [
+      "settings.json /defaults/launch/pose error: is for one test: with it all tests of the folder are skipped on a device that does not fold. `--pose` is for a whole run"
+    ])
   }
 
   @Test func foldersAndStepsThatIncludeThemselvesAreFound() throws {

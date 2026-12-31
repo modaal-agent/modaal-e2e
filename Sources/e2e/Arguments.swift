@@ -37,10 +37,18 @@ struct Arguments {
 
   // MARK: What `check` and `run` share
 
-  static let ofTests = ["--tests", "--app", "--storekit", "--packages", "--package"]
+  static let ofTests = ["--tests", "--app", "--storekit", "--packages", "--package", "--pose"]
+
+  /// `--pose`, for a device that folds.
+  func pose(folds: Bool) throws -> Pose? {
+    guard let word = value("--pose") else { return nil }
+    guard let pose = Pose(rawValue: word) else { throw Misuse(text: "--pose is closed, halfOpen or open") }
+    if !folds { throw Misuse(text: "--pose is for an iPhone Duo") }
+    return pose
+  }
 
   /// The folder of tests, and those of its tests that are named, by their names or their files. None named: all.
-  func tests(for device: Device) throws -> (folder: TestFolder, tests: [Test]) {
+  func tests(for device: Device, _ pose: Pose?) throws -> (folder: TestFolder, tests: [Test]) {
     func file(_ word: String) -> URL? { word.hasSuffix(".json") ? URL(filePath: word).standardizedFileURL : nil }
     let url = path("--tests") ?? words.lazy.compactMap(file).first?.deletingLastPathComponent() ?? URL(filePath: "e2e").standardizedFileURL
     var isFolder: ObjCBool = false
@@ -54,7 +62,7 @@ struct Arguments {
       guard parts.count == 2 else { throw Misuse(text: "--package needs a name and a folder: --package Common=../common") }
       packages.named[parts[0]] = URL(filePath: parts[1]).standardizedFileURL
     }
-    let folder = TestFolder(url, device: device, packages: packages, storekit: path("--storekit"))
+    let folder = TestFolder(url, device: device, pose: pose ?? .closed, packages: packages, storekit: path("--storekit"))
     if words.isEmpty { return (folder, folder.tests) }
     return (
       folder,

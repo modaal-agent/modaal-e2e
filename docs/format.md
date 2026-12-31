@@ -9,6 +9,8 @@
 - [Shared steps and values](#shared-steps-and-values)
 - [Tests that come with a package](#tests-that-come-with-a-package)
 - [iPhone and iPad](#iphone-and-ipad)
+- [How the device is held](#how-the-device-is-held)
+- [iPhone Duo](#iphone-duo)
 - [Pictures](#pictures)
 - [Purchases](#purchases)
 - [VoiceOver](#voiceover)
@@ -182,13 +184,85 @@ A file of the same name replaces the package's test.
 - `"device": "ipad"` in a test: it is skipped on an iPhone, and `e2e check` always checks it as an iPad runs it.
 - `shared/touch.ipad.json` takes the place of `shared/touch.json` on an iPad. The same goes for `.iphone.json`.
 
-An app that allows only one orientation starts in it. For another app, `launch.orientation` says how the device is held, and the
-step `rotate` turns it. When the app did not turn with the device, the step passes with a warning in the results, because one screen
-of an app can allow less than the others. The warning for `launch.orientation` is at the first step. An iPhone Duo's simulator turns
-with iOS 27.3 and later; with iOS 27.2 it stays upright.
-
 On an iPad the app's window is made as large as the screen at each launch, and when `--attach` takes an app that runs. iPadOS opens an
 app as large as the last one was, so one test could change the size for all after it.
+
+## How the device is held
+
+A test starts with the device upright, or sideways for an app that allows nothing else. `launch.orientation` says another way, and the
+step `rotate` turns the device:
+
+| `to` | The device is held |
+| --- | --- |
+| `portrait` | upright |
+| `landscapeLeft`, `landscape` | sideways, its top to the left |
+| `landscapeRight` | sideways, its top to the right |
+| `portraitUpsideDown` | upside down |
+| `faceUp`, `faceDown` | flat on its back, flat on its screen. For `rotate` only |
+
+```json
+{ "do": "rotate", "to": "landscapeRight" },
+{ "do": "tap", "on": { "id": "game.board", "at": [0.9, 0.5] } },
+{ "do": "screenshot", "name": "Sideways" }
+```
+
+- **`rotate` waits until the app has turned too.** When the app did not turn, the step passes with a warning in the results, because one
+  screen of an app can allow less than the others. The warning for `launch.orientation` is at the first step.
+- **Three ways have no such warning**, because an app can stay as it was. No app turns when the device is laid flat, and on an iPhone
+  without a Home button none stands upside down.
+- **A picture is upright** however the device is held, and `at` counts from the top left of the app as it stands.
+- An iPhone Duo's simulator turns with iOS 27.3 and later. For an older one, see [Tests on an iPhone Duo](duo.md).
+
+## iPhone Duo
+
+`launch.pose` says how far the device is open when the app starts, and the step `fold` opens and closes it:
+
+| `pose`, `to` | The hinge | The app is on |
+| --- | --- | --- |
+| `closed` | 0° | the cover screen: 466 × 678 points |
+| `halfOpen` | 90° | the inner screen: 951 × 669 points |
+| `open` | 180° | the inner screen |
+
+```json
+{
+  "schema": "e2e/1.1",
+  "title": "A round goes on when the device opens",
+  "launch": { "pose": "closed" },
+  "steps": [
+    { "do": "tap", "on": { "id": "menu.play" } },
+    { "do": "tap", "on": { "id": "game.ball" } },
+    { "do": "expect", "on": { "id": "game.score" }, "value": "1" },
+    { "do": "fold", "to": "open" },
+    { "do": "expect", "on": { "id": "game.score" }, "value": "1", "stays": 1 },
+    { "do": "screenshot", "name": "Open" }
+  ]
+}
+```
+
+- **A test without a `pose` starts as the run says**: closed, or open with `e2e run --pose open`. So one set of tests shows the app on
+  both screens.
+- **`fold` waits until the app is on the other screen.** `"angle": 120` in place of `to` gives the hinge any other angle. Which screen is
+  lit then depends on the angle before, so the step does not compare it: say with `expect` what the app should show.
+- **A test with a `pose` or a `fold` is skipped on every other device.** With `"optional": true` on its `fold` it runs there without
+  that step.
+- **The inner screen is wider than high when the device is held upright**, and higher than wide when it is held sideways. Shared steps
+  that differ for it have a file of their own: `shared/turned.open.json` takes the place of `shared/turned.json` in a test that starts
+  open or half open. `e2e check --pose open` checks the tests as such a run reads them.
+- **VoiceOver works on the cover screen only**, so a test with VoiceOver has no `pose` or `fold` that opens the device.
+
+A device that stands like a tent shows the app on its cover screen. In a test with `"pose": "open"`, and with 30°, because the first touch
+after a fold to 40° or 50° can wait a minute (iOS 27.3):
+
+```json
+{ "do": "fold", "angle": 30 },
+{ "do": "rotate", "to": "landscapeRight" },
+{ "do": "screenshot", "name": "A tent" }
+```
+
+Before you close a tent, open it: `"to": "open"`, then `"to": "closed"`. After a fold from 30° to closed the next touch or turn can wait a
+minute too.
+
+The hinge needs Xcode 27.3 and a simulator with iOS 27.3, or a program that you name. [Tests on an iPhone Duo](duo.md) shows both.
 
 ## Pictures
 
@@ -252,7 +326,9 @@ Write the list from the failure of a first run: `"reads": []` fails with everyth
 language, so a list is the same on every Mac. With `--attach` it speaks the simulator's.
 
 `"launch": { "voiceOver": true }` starts the app with VoiceOver on, and the steps `voiceOver.on` and `voiceOver.off` change it in a
-test. While it is on, `tap` and `type` go on working; the app gets an ordinary touch, not VoiceOver's double tap.
+test. While it is on, `tap` and `type` go on working: the app gets an ordinary touch, at the place of the element. What it does for
+VoiceOver alone, as in `accessibilityActivate()`, is not called. Each touch takes about 6 s then, because XCTest waits for the app.
+
 `voiceOver.expect` waits for what is said when a screen comes up:
 
 ```json

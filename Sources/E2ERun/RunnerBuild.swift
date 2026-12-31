@@ -34,6 +34,7 @@ struct RunnerBuild {
     ("Sources/Elements.swift", PackageResources.Elements_swift),
     ("Sources/Expect.swift", PackageResources.Expect_swift),
     ("Sources/Line.swift", PackageResources.Line_swift),
+    ("Sources/Position.swift", PackageResources.Position_swift),
     ("Sources/Runner.swift", PackageResources.Runner_swift),
     ("Sources/Stillness.swift", PackageResources.Stillness_swift),
     ("Sources/Store.swift", PackageResources.Store_swift),

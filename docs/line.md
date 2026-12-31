@@ -15,7 +15,8 @@ the line has no version of its own.
 A simulator's programs share the Mac's network, so the runner connects to that port. Each side writes JSON objects, one on each line,
 in UTF-8.
 
-1. The runner says who it is: `{"token": "…", "os": "27.2", "device": "iPhone 17"}`. A connection with another token is closed.
+1. The runner says who it is: `{"token": "…", "os": "27.2", "device": "iPhone 17"}`. A connection with another token is closed. On an
+   iPhone Duo it also says which `screen` is lit, `cover` or `inner`, and the `angle` of the hinge when XCTest can move it.
 2. `e2e` sends a step. The runner performs it and answers with one line. Then `e2e` sends the next step.
 3. After `{"do": "quit"}` the runner answers and ends. It also ends when the connection closes.
 
@@ -35,7 +36,9 @@ test files:
 | `do` | |
 | --- | --- |
 | `attach` | takes the running app as the one to touch, and makes its window as large as the screen of an iPad. The answer has its `pid`, which `e2e` compares with the process it launched |
-| `rotate` | `to`: `portrait` or `landscape`. For an app in front the answer has `isTurned`: whether its window has turned with the device |
+| `rotate` | `to`: a way, as in a test. `isMoved`: another program has turned the device already. `isTent`: an iPhone Duo can stand as a tent, where the app takes the other one of the two sideways ways. For an app in front the answer has `isTurned`: whether it stands as the device is held. Held upside down or flat an app can stay as it was, so the answer does not have it then |
+| `front` | brings the runner's own empty screen before the Home Screen. It comes before an iPhone Duo is folded for a test's start |
+| `fold` | `angle`: what the hinge gets, in degrees. `isMoved`: another program has moved it already. `screen`: `cover` or `inner`, the one that has to be lit in the `timeout`. The answer then has `isLit`: whether it was |
 | `screenshot` | `path`: where the runner writes the picture, as JPEG when it ends with `.jpg`, else as PNG |
 | `elements` | the answer has `app` and `system`: the lists of `elements.json`. The app's is empty when it is in the background |
 | `audit` | the answer has `issues` |
@@ -43,10 +46,16 @@ test files:
 | `store.start` | opens the App Store session: `config`, the path of the `.storekit` file, and `dialogs` and `storefront` of the test |
 | `store.transactions` | the answer has `transactions`, each with `product`, `isPurchased`, `isRefunded`, `isPending`, `renews`, `purchased` and `expires`, both in seconds since 1970. `store.expect` is compared by `e2e` |
 | `clean` | closes what a test left open: VoiceOver, the App Store's sheet, its message after a purchase, and the store session. It is the first step of a new runner and comes after each test. An app that ran before the run gets none: only `voiceOver.off`, after a test that turned VoiceOver on |
+| `ended` | comes after `e2e` has ended the app. The runner waits until XCTest has heard of it, for the `timeout` at most. Before, it would look for a window that has gone |
 | `quit` | ends the runner |
 
 `e2e` itself performs `launch`, `end`, `open`, `pause`, `store.expect` and the comparison of `voiceOver`, and it puts shared steps in
-place of a `use`.
+place of a `use`. Where XCTest cannot fold or turn an iPhone Duo, it calls the program of `--control` first, and sends the line with
+`isMoved`: true. So the runner waits for the app in the same way, whoever moved the device. While the program is at work the runner waits
+for its next line, and its run loop goes on: the system opens no app until the screen in front, here the runner's own, has answered a turn.
+
+At a test's start `rotate` comes before `front` and `fold`. After a turn XCTest waits until the system's animations have ended, and one that a
+fold has begun can stay: then the turn takes 60 s. A turn with `isMoved` waits for none and comes after the fold.
 
 ## Ending a step early
 

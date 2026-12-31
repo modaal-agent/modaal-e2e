@@ -1,12 +1,14 @@
-# Reference of e2e/1.0
+# Reference of e2e/1.1
 
 `e2e reference` prints this page. [The guide](format.md) shows how the parts work together.
+
+A file names the format's version as its `schema`. These words came with `e2e/1.1`: `faceDown`, `faceUp`, `fold`, `landscapeLeft`, `landscapeRight`, `portraitUpsideDown`, `pose`.
 
 ## A test
 
 A test: a file `<name>.json` in the folder of the tests.
 
-- `schema` (text, needed): `e2e/1.0`.
+- `schema` (text, needed): The first version of the format that has all of the file: `e2e/1.0` or `e2e/1.1`.
 - `title` (text, needed): What the test shows, in one line.
 - `about` (text): What it protects, for a reader.
 - `target` (text): The app's target, for a program that builds the app before the run.
@@ -24,7 +26,8 @@ How the app starts.
 - `language` (text): The app's language, such as `de`. Left out: `en`.
 - `region` (text): The region for prices, dates and numbers, such as `DE`. Left out: `US`, also for a language such as `pt-BR`.
 - `appearance` (`light`, `dark`): Left out: `light`.
-- `orientation` (`portrait`, `landscape`): How the device is held. Left out: `portrait`, and `landscape` for an app that allows nothing else on the device.
+- `orientation` (`portrait`, `landscape`, `landscapeLeft`, `landscapeRight`, `portraitUpsideDown`): How the device is held. `landscape` is `landscapeLeft`. Left out: `portrait`, or `landscape` for an app that allows nothing else on the device; an iPhone Duo that is not closed is held `portrait` for this app too.
+- `pose` (`closed`, `halfOpen`, `open`): How far an iPhone Duo is open. A test with a `pose` is skipped on a device that does not fold. Left out: the run's `--pose`.
 - `permissions` (object: `all`, `calendar`, `contacts`, `contacts-limited`, `location`, `location-always`, `media-library`, `microphone`, `motion`, `photos`, `photos-add`, `reminders`, `siri`, each `grant`, `revoke`, `reset`): Answers to the system's questions, given before the launch: `{"photos": "grant"}`.
 - `voiceOver` (`true` or `false`): `true`: VoiceOver is on before the launch. iOS 27 and later.
 
@@ -40,7 +43,7 @@ A test with this key, `{}` at least, has an App Store of its own, without the pu
 
 Steps that several tests use: a file `shared/<name>.json` in the folder of the tests.
 
-- `schema` (text, needed): `e2e/1.0`.
+- `schema` (text, needed): The first version of the format that has all of the file: `e2e/1.0` or `e2e/1.1`.
 - `title` (text, needed): Shown above the steps.
 - `about` (text): What the steps are for, and the values they take, for a reader.
 - `steps` (list of steps, needed): The steps, in order.
@@ -49,7 +52,7 @@ Steps that several tests use: a file `shared/<name>.json` in the folder of the t
 
 The folder's settings: a file `settings.json` in the folder of the tests.
 
-- `schema` (text, needed): `e2e/1.0`.
+- `schema` (text, needed): The first version of the format that has all of the file: `e2e/1.0` or `e2e/1.1`.
 - `include` (list of folders and packages): Folders whose tests, shared steps and settings this folder has too.
 - `values` (object of texts): Texts that the folder's tests name as `${name}`.
 - `defaults` (object): What the folder's tests have when they do not say it themselves.
@@ -58,7 +61,7 @@ The folder's settings: a file `settings.json` in the folder of the tests.
 
 What the folder's tests have when they do not say it themselves.
 
-- `launch` (object): For every test.
+- `launch` (object): For every test. Without a `pose`: `--pose` is for a whole run.
 - `store` (object): For every test that has a `store`.
 
 ## A package in `include`
@@ -143,7 +146,7 @@ Drags until the element is in the middle of the screen, or as near to it as the 
 
 - `on` (element, needed): The element looked for.
 - `direction` (`up`, `down`): The way the finger goes while the element is not in the list yet: `up` looks below, `down` above. Left out: `up`.
-- `from` (place): Where the finger goes down, for a list whose rows keep a drag for themselves. Left out: the middle of the window.
+- `from` (place): The lower end of the finger's way, up or down, for a list whose rows keep a drag for themselves. Left out: the way lies around the middle of the window.
 
 ### `drag`
 
@@ -157,7 +160,14 @@ Drags from one place to another.
 
 Turns the device. A warning in the results says when the app did not turn with it.
 
-- `to` (`portrait`, `landscape`, needed): How it is held from here on.
+- `to` (`portrait`, `landscape`, `landscapeLeft`, `landscapeRight`, `portraitUpsideDown`, `faceUp`, `faceDown`, needed): How it is held from here on. `landscapeLeft`, or `landscape`, has the top of the device on the left. `faceUp` lays it on its back, and `faceDown` on its screen.
+
+### `fold`
+
+Opens or closes an iPhone Duo. A test with this step is skipped on a device that does not fold, unless the step is `optional`.
+
+- `to` (`closed`, `halfOpen`, `open`, one of `to` and `angle` is needed): `closed` is 0°, `halfOpen` 90° and `open` 180°. The step waits until the app is on the cover screen, or for the other two on the inner screen.
+- `angle` (degrees, 0 to 180, one of `to` and `angle` is needed): The hinge's angle, in place of `to`. Which screen is lit then depends on the angle before, and the step does not compare it.
 
 ### `expect`
 

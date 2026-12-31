@@ -195,7 +195,9 @@ import Testing
     #expect(results.tests.map(\.state) == [.stopped, .stopped])
     #expect(results.tests[0].steps.map(\.state) == [.passed])
     #expect(results.tests[0].error == nil)
-    #expect(stage.calls.suffix(3) == [#"runner {"do":"clean"}"#, "simctl terminate \(Stage.udid) dev.example.app", #"runner {"do":"quit"}"#])
+    #expect(stage.calls.suffix(4) == [
+      #"runner {"do":"clean"}"#, "simctl terminate \(Stage.udid) dev.example.app", #"runner {"do":"ended","timeout":10}"#, #"runner {"do":"quit"}"#,
+    ])
   }
 
   /// The build of the runner, and a `simctl` that does not come to its end.
@@ -260,7 +262,8 @@ import Testing
   }
 
   @Test(arguments: [
-    ("iOS-27-2", "This simulator does not turn. An iPhone Duo's turns with iOS 27.3 and later."), ("iOS-27-3", "The app did not turn with the device."),
+    ("iOS-27-2", "This simulator does not turn. An iPhone Duo's turns with iOS 27.3 and later, or with --control."),
+    ("iOS-27-3", "The app did not turn with the device."),
   ]) func aSimulatorThatDoesNotTurnIsNamed(_ runtime: String, _ note: String) throws {
     let stage = try Stage(model: "iPhone Duo", runtime: runtime, info: Self.bothWays)
     defer { stage.remove() }

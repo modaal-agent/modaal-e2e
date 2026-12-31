@@ -12,6 +12,8 @@ public struct Test: Sendable {
   public let about: String?
   public let target: String?
   public let device: Device?
+  /// How far an iPhone Duo is open when the app starts, where the test says it.
+  public let pose: Pose?
   public let isFresh: Bool
   public let launch: [String: JSON]
   /// `nil`: the test has no App Store of its own.
@@ -22,6 +24,16 @@ public struct Test: Sendable {
   public let findings: [Finding]
 
   public var canRun: Bool { !findings.contains { $0.severity == .error } }
+
+  /// Whether it is for a device that folds: it names a pose, or has a `fold` that has to pass.
+  public var folds: Bool { pose != nil || steps.contains { $0.angle != nil && !$0.isOptional } }
+
+  /// Whether it is for an iPhone Duo's cover screen, and not for the inner one, because it has VoiceOver.
+  public let isForCover: Bool
+
+  /// On the inner screen of an iPhone Duo with iOS 27.3 VoiceOver stood outside the app after 3 of 4 launches, no touch of the runner
+  /// reached the app while it was on, and it said nothing more once the device was opened.
+  public static let coverOnly = "VoiceOver works on the cover screen only (iOS 27.3)"
 }
 
 /// Where a package of the app is, for tests that come with it.
@@ -62,19 +74,19 @@ public struct TestFolder: Sendable {
   private var values: [String: String] = [:]
   private var defaults: [String: [String: JSON]] = [:]
   private let device: Device
+  private let pose: Pose
   private let packages: Packages
 
-  /// `device` chooses between `shared/touch.json` and `shared/touch.ipad.json`, for a test that names no `device` itself. `storekit` is
-  /// the products of tests that name no file of their own.
-  public init(_ url: URL, device: Device = .iphone, packages: Packages = Packages(), storekit: URL? = nil) {
-    (self.url, self.device, self.packages) = (url.standardizedFileURL, device, packages)
+  /// `device` and `pose` choose between `shared/touch.json`, `shared/touch.ipad.json` and `shared/touch.open.json`, for a test that names
+  /// none itself. `storekit` is the products of tests that name no file of their own.
+  public init(_ url: URL, device: Device = .iphone, pose: Pose = .closed, packages: Packages = Packages(), storekit: URL? = nil) {
+    (self.url, self.device, self.pose, self.packages) = (url.standardizedFileURL, device, pose, packages)
     add(self.url, inside: [])
     var files: [String: URL] = [:]
     for layer in layers {
-      let found = (try? FileManager.default.contentsOfDirectory(at: layer, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
-      for file in found where file.pathExtension == "json" && file.lastPathComponent != "settings.json" {
-        files[file.deletingPathExtension().lastPathComponent] = file
-      }
+      // By its path, because a list of URLs does not follow a folder that is a link.
+      for name in (try? FileManager.default.contentsOfDirectory(atPath: layer.path)) ?? []
+      where name.hasSuffix(".json") && !name.hasPrefix(".") && name != "settings.json" { files[String(name.dropLast(5))] = layer.appending(path: name) }
     }
     tests = files.sorted { $0.key.localizedStandardCompare($1.key) == .orderedAscending }.map { read($0.value, id: $0.key, storekit: storekit) }
   }
@@ -88,6 +100,9 @@ public struct TestFolder: Sendable {
     if FileManager.default.fileExists(atPath: file.path) {
       guard let settings = JSON(file, &check) else { return }
       check.form(settings, .settings)
+      if settings["defaults"]?["launch"]?["pose"] != nil {
+        check.add("/defaults/launch/pose", "is for one test: with it all tests of the folder are skipped on a device that does not fold. `--pose` is for a whole run")
+      }
       for (index, item) in (settings["include"]?.array ?? []).enumerated() {
         guard let other = included(item, from: folder, &check, "/include/\(index)") else { continue }
         if (chain + [folder]).contains(other) { check.add("/include/\(index)", "includes a folder that includes this one"); continue }
@@ -136,11 +151,15 @@ public struct TestFolder: Sendable {
     store?.resolve("config", from: file.deletingLastPathComponent())
     if store != nil { store = (defaults["store"] ?? [:]).merging(store ?? [:]) { $1 } }
     let isFresh = whole["start"]?.string != "running", own = whole["device"]?.string.flatMap(Device.init)
+    let pose = isFresh ? launch["pose"]?.string.flatMap(Pose.init) : nil
+    // An iPad does not fold.
+    let kinds = (own == .ipad || (pose ?? self.pose) == .closed ? [] : ["open"]) + [(own ?? device).rawValue]
 
     var steps: [Step] = []
     for (index, step) in (whole["steps"]?.array ?? []).enumerated() {
-      steps += expand(step, values, on: own ?? device, &check, "/steps/\(index)", group: nil, inside: [], &findings)
+      steps += expand(step, values, for: kinds, &check, "/steps/\(index)", group: nil, inside: [], &findings)
     }
+    let isForCover = isFresh && launch["voiceOver"]?.bool == true || steps.contains { $0.verb.driver == .voiceOver && $0.verb.name != "voiceOver.off" }
     let config = store?["config"]?.string.map { URL(filePath: $0) } ?? (store == nil ? nil : storekit)
     var products: StoreKitFile?
     if let config {
@@ -148,15 +167,16 @@ public struct TestFolder: Sendable {
     }
     findings = check.findings + findings
     findings += Test.findings(
-      in: steps, of: file, isFresh: isFresh, launch: isFresh ? [:] : whole["launch"]?.object ?? [:], store: store, config: config, products: products)
+      in: steps, of: file, isFresh: isFresh, launch: isFresh ? [:] : whole["launch"]?.object ?? [:], pose: pose, isForCover: isForCover, store: store,
+      config: config, products: products)
     return Test(
-      id: id, file: file, title: whole["title"]?.string ?? id, about: whole["about"]?.string, target: whole["target"]?.string, device: own,
-      isFresh: isFresh, launch: launch, store: store, storekit: config, steps: steps, findings: findings.uniqued())
+      id: id, file: file, title: whole["title"]?.string ?? id, about: whole["about"]?.string, target: whole["target"]?.string, device: own, pose: pose,
+      isFresh: isFresh, launch: launch, store: store, storekit: config, steps: steps, findings: findings.uniqued(), isForCover: isForCover)
   }
 
   /// The step itself, or the steps of the shared file it uses.
   private func expand(
-    _ raw: JSON, _ values: [String: String], on device: Device, _ check: inout Check, _ pointer: String, group: String?, inside chain: [URL],
+    _ raw: JSON, _ values: [String: String], for kinds: [String], _ check: inout Check, _ pointer: String, group: String?, inside chain: [URL],
     _ findings: inout [Finding]
   ) -> [Step] {
     let filled = fill(raw, values, &check, pointer)
@@ -164,7 +184,7 @@ public struct TestFolder: Sendable {
     guard verb.driver == .file else { return [Step(verb: verb, fields: filled.object ?? [:], group: group, file: check.file, pointer: pointer)] }
 
     let name = filled["steps"]?.string ?? ""
-    guard let file = shared(name, on: device) else {
+    guard let file = shared(name, for: kinds) else {
       check.add("\(pointer)/steps", "there is no shared/\(name).json here or in an included folder")
       return []
     }
@@ -179,13 +199,14 @@ public struct TestFolder: Sendable {
     let given = values.merging((filled["with"]?.object ?? [:]).compactMapValues(\.string)) { $1 }
     let title = group ?? fill(whole["title"] ?? "", given, &inner, "/title").string
     return (whole["steps"]?.array ?? []).enumerated().flatMap { index, step in
-      expand(step, given, on: device, &inner, "/steps/\(index)", group: title, inside: chain + [file], &findings)
+      expand(step, given, for: kinds, &inner, "/steps/\(index)", group: title, inside: chain + [file], &findings)
     }
   }
 
-  private func shared(_ name: String, on device: Device) -> URL? {
+  /// The file of the test's kind, `touch.open.json` or `touch.ipad.json`, before the one for all: `touch.json`.
+  private func shared(_ name: String, for kinds: [String]) -> URL? {
     for layer in layers.reversed() {
-      for file in ["\(name).\(device.rawValue).json", "\(name).json"].map({ layer.appending(path: "shared/\($0)") })
+      for file in (kinds.map { "\(name).\($0).json" } + ["\(name).json"]).map({ layer.appending(path: "shared/\($0)") })
       where FileManager.default.fileExists(atPath: file.path) { return file }
     }
     return nil

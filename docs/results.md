@@ -33,7 +33,7 @@ first-start/             a folder for each test that ran
 | `command` | the version of `e2e` |
 | `app`, `version` | the app's bundle id and its version |
 | `folder` | the folder of the tests |
-| `simulator` | `udid`, `name`, `model` (`iPhone 17`), `system` (`iOS 27.2`), `device` (`iphone` or `ipad`) |
+| `simulator` | `udid`, `name`, `model` (`iPhone 17`), `system` (`iOS 27.2`), `device` (`iphone` or `ipad`). For an iPhone Duo also `pose`, `closed`, `halfOpen` or `open`: how far it is open when a test starts that does not say it |
 | `began`, `seconds` | when the run began, as `2026-12-27T15:00:00Z`, and how long it took |
 | `isStopped` | whether somebody stopped it |
 | `tests` | the tests, in their order |
@@ -43,7 +43,7 @@ A test:
 | key | |
 | --- | --- |
 | `id`, `title`, `file` | its name, its title, its file |
-| `state` | `passed`; `failed`; `skipped`: it is for the other kind of device, or of run; `invalid`: the check found an error in it; `stopped`: the run was stopped before its end |
+| `state` | `passed`; `failed`; `skipped`: it is for another kind of device, or of run; `invalid`: the check found an error in it; `stopped`: the run was stopped before its end |
 | `seconds` | how long it took |
 | `error` | why it is not `passed`, in words |
 | `steps` | the steps that were performed |
@@ -60,7 +60,7 @@ A step:
 | `file`, `pointer` | the file that holds it and where in it: `/steps/3` |
 | `state` | `passed`, `failed`, or `ignored`: it failed and is `optional` |
 | `seconds`, `error` | how long it took, and why it failed |
-| `warnings` | what iOS found wrong in the app while the step ran, and that the app did not turn with the device |
+| `warnings` | what iOS found wrong in the app while the step ran, that the app did not turn with the device, and that an iPhone Duo's simulator had to be folded twice |
 | `picture`, `screen` | of a `screenshot`: the picture's path, and the `screen` of the step |
 | `issues` | of an `audit`: `says`, `more` and `on` for each finding |
 
@@ -70,7 +70,9 @@ A picture has the screen's own size. `--pictures jpeg` writes JPEG files, which 
 for 45 pictures of a game on an iPad.
 
 `elements.json` has two lists, `app` and `system`. Each element has a `kind`, its `id`, `label` and `value` when it has them, and its
-`frame` in fractions of the window, when it has a place: left, top, right, bottom.
+`frame` in fractions of the window, when it has a place: left, top, right, bottom. The elements of `system` have no `frame` while the
+device is held sideways, and on an open iPhone Duo that is held upright, because XCTest tells wrong places for them there. On an iPhone
+Duo `system` also has elements of the screen that is off.
 
 ## `e2e run --json`
 
@@ -79,7 +81,7 @@ One JSON object on each line:
 | `event` | other keys |
 | --- | --- |
 | `building` | none. The runner is being built: the first run with this Xcode and this version of `e2e` |
-| `ready` | `udid`, `name`, `model`, `system`, `device`, `seconds`: the runner waits for steps |
+| `ready` | `udid`, `name`, `model`, `system`, `device` and `pose`, as in `result.json`, and `seconds`: the runner waits for steps |
 | `began` | `test`, `title`, and `steps`: `says` and `group` of each step to come |
 | `step` | `test`, and `step`: as in `result.json` |
 | `ended` | `test`, and `result`: as in `result.json`, with an empty `steps` |
@@ -97,8 +99,9 @@ One JSON object:
 | `findings` | what is wrong with the folder's settings |
 | `tests` | the tests |
 
-A test has `id`, `file`, `title`, `isFresh`, `hasStore`, `canRun` and `findings`; `about`, `target` and `device` when the file has
-them; and `steps`, with `do`, `says`, `file` and `pointer`, and `group` and `screen` when they have them.
+A test has `id`, `file`, `title`, `isFresh`, `hasStore`, `canRun` and `findings`; `about`, `target`, `device` and `pose` when the file has
+them; and `steps`, with `do`, `says`, `file` and `pointer`, and `group` and `screen` when they have them. With `folds` it is for an iPhone
+Duo only. With `isForCover` it has VoiceOver, so a run skips it on an iPhone Duo that is open.
 
 A finding has a `severity`, the `file`, the `pointer` in it, and a `text`. With an `error` the test does not run. A `warning` is
 probably a mistake. A `note` names a step that depends on the device or on a fixed time.

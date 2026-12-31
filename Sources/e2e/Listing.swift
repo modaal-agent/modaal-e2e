@@ -17,9 +17,9 @@ enum Listing {
     .object(
       ([
         "id": .string(test.id), "file": .string(test.file.path), "title": .string(test.title), "about": test.about.map(JSON.string),
-        "target": test.target.map(JSON.string), "device": test.device.map { .string($0.rawValue) }, "isFresh": .bool(test.isFresh),
-        "hasStore": .bool(test.store != nil), "canRun": .bool(test.canRun), "steps": .array(test.steps.map(json)),
-        "findings": .array(test.findings.map(json)),
+        "target": test.target.map(JSON.string), "device": test.device.map { .string($0.rawValue) }, "pose": test.pose.map { .string($0.rawValue) },
+        "folds": .bool(test.folds), "isForCover": .bool(test.isForCover), "isFresh": .bool(test.isFresh), "hasStore": .bool(test.store != nil),
+        "canRun": .bool(test.canRun), "steps": .array(test.steps.map(json)), "findings": .array(test.findings.map(json)),
       ] as [String: JSON?]).compactMapValues { $0 })
   }
 

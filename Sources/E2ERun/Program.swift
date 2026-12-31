@@ -100,14 +100,16 @@ final class Program {
   }
 
   /// Runs a program to its end. One that does not come to it in `limit` seconds is ended, or when `isStopped` says that the user
-  /// stops the run.
-  static func call(_ path: String, _ arguments: [String], limit: Double = 120, isStopped: () -> Bool = { false }) throws -> Answer {
+  /// stops the run. `name` stands for it in a refusal.
+  static func call(
+    _ path: String, _ arguments: [String], limit: Double = 120, called name: String? = nil, isStopped: () -> Bool = { false }
+  ) throws -> Answer {
     let output = try scratch(), errors = try scratch()
     defer { [output, errors].forEach { close($0) } }
     let program = try Program(path, arguments, output: output, errors: errors)
     guard try program.wait(limit, isStopped) else {
       program.end()
-      throw Refusal("\(URL(filePath: path).lastPathComponent) \(arguments.first ?? "") was not done after \(limit.plain) s")
+      throw Refusal("\(name ?? "\(URL(filePath: path).lastPathComponent) \(arguments.first ?? "")") was not done after \(limit.plain) s")
     }
     let status = program.status ?? 0
     return Answer(

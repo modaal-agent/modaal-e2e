@@ -7,7 +7,8 @@ import Testing
 
 @testable import E2ERun
 
-/// A folder with a simulator, an app and a runner that are none: the programs of `Stubs` in place of `simctl` and `xcodebuild`.
+/// A folder with a simulator, an app and a runner that are none: the programs of `Stubs` in place of `simctl` and `xcodebuild`, and one for
+/// `--control`.
 /// `defer { stage.remove() }`
 final class Stage: Sendable {
   let root: URL
@@ -25,7 +26,7 @@ final class Stage: Sendable {
     let temporary = URL.temporaryDirectory.path
     root = URL(filePath: (temporary.hasPrefix("/var/") ? "/private" : "") + temporary).appending(path: "e2e-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
-    for name in ["simctl", "xcodebuild"] {
+    for name in ["simctl", "xcodebuild", "control"] {
       try FileManager.default.copyItem(at: repository.appending(path: "Tests/E2ETests/Stubs/\(name)"), to: root.appending(path: name))
     }
     try plist(["CFBundleIdentifier": Stage.bundle, "CFBundleShortVersionString": "1.2", "CFBundleVersion": "34"].merging(info) { $1 }, "App.app/Info.plist")
@@ -61,7 +62,7 @@ final class Stage: Sendable {
 
   /// A test with these steps, in the folder of the tests.
   func test(_ id: String, _ steps: [JSON], _ keys: [String: JSON] = [:]) throws {
-    let test: [String: JSON] = ["schema": "e2e/1.0", "title": .string("The test \(id)"), "steps": .array(steps)]
+    let test: [String: JSON] = ["schema": "e2e/1.1", "title": .string("The test \(id)"), "steps": .array(steps)]
     try write(JSON.object(test.merging(keys) { $1 }).text(), to: "e2e/\(id).json")
   }
 
@@ -70,21 +71,22 @@ final class Stage: Sendable {
   var simulator: Simulator { get throws { try Simulator(Stage.udid, simctl: xcode.simctl) } }
 
   func run(
-    _ subject: Run.Subject? = nil, cache: String = "cache", pictures: Run.Pictures = .png, isStopped: @escaping () -> Bool = { false },
-    report: @escaping (Event) -> Void = { _ in }
+    _ subject: Run.Subject? = nil, cache: String = "cache", pictures: Run.Pictures = .png, pose: Pose? = nil, isControlled: Bool = false,
+    isStopped: @escaping () -> Bool = { false }, report: @escaping (Event) -> Void = { _ in }
   ) throws -> Run {
     try Run(
-      subject ?? .app(app), on: simulator, xcode: xcode, out: out, cache: root.appending(path: cache), pictures: pictures, isStopped: isStopped,
-      report: report)
+      subject ?? .app(app), on: simulator, xcode: xcode, out: out, cache: root.appending(path: cache), pictures: pictures, pose: pose,
+      control: isControlled ? Control(root.appending(path: "control")) : nil, isStopped: isStopped, report: report)
   }
 
   /// Runs the folder's tests in the order of their names.
   @discardableResult func perform(
-    _ subject: Run.Subject? = nil, pictures: Run.Pictures = .png, isStopped: @escaping () -> Bool = { false }, report: @escaping (Event) -> Void = { _ in }
+    _ subject: Run.Subject? = nil, pictures: Run.Pictures = .png, pose: Pose? = nil, isControlled: Bool = false,
+    isStopped: @escaping () -> Bool = { false }, report: @escaping (Event) -> Void = { _ in }
   ) throws -> (results: Results, events: [Event]) {
     var events: [Event] = []
-    let folder = TestFolder(root.appending(path: "e2e"), device: try simulator.device)
-    let run = try run(subject, pictures: pictures, isStopped: isStopped) {
+    let folder = TestFolder(root.appending(path: "e2e"), device: try simulator.device, pose: pose ?? .closed)
+    let run = try run(subject, pictures: pictures, pose: pose, isControlled: isControlled, isStopped: isStopped) {
       events.append($0)
       report($0)
     }

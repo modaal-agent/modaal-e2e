@@ -11,14 +11,14 @@ extension Runner {
   /// The window is measured at each look too. On an iPhone Duo it grows out of the app's icon for up to 0.5 s after the app came to the
   /// front, while the app's elements have their final places already. On a busy Mac its first frame had no element in it (iOS 27.2).
   func element(_ place: Place, _ timeout: Double, isTouched: Bool = true) throws -> XCUIElement {
-    let found = find(place), window = place.app == nil ? window : root(place.app)
+    let found = find(place)
     var last: CGRect?, since: Date?, problem = ""
     let frame = try wait(timeout, every: 0.1) { () -> CGRect? in
       guard place.app != nil || isInFront else { problem = Runner.isAway; return nil }
-      let now = look(at: found)?.frame
+      let now = self.frame(of: found, in: place.app)
       defer { last = now }
       guard let now else { problem = "not there"; return nil }
-      guard !isTouched || window.frame.contains(now.middle) else { problem = "off the screen"; return nil }
+      guard !isTouched || room(of: place.app).contains(now.middle) else { problem = "off the screen"; return nil }
       since = since ?? Date()
       problem = "still moving"
       return now == last || Date().timeIntervalSince(since!) > 3 ? now : nil
@@ -32,8 +32,8 @@ extension Runner {
   /// a SpriteKit transition for up to 1 s, an app's own for up to 3 s. Only the picture tells. So the window and the touched place
   /// have to look the same for 0.3 s, or, on a screen that is always animated, less than a fifth of the window has to change for 1 s.
   /// After 5 s the touch is sent anyway.
-  func screenSettled(around place: CGRect) throws {
-    let window = window.frame, place = place.isEmpty ? window : place
+  func screenSettled(around place: CGRect = .zero) throws {
+    let window = room(of: isInFront ? nil : "system"), place = place.isEmpty ? window : place
     guard window.width > 0, window.height > 0 else { return }
     /// The part of the screen in 40 × 40 cells.
     func cells(_ screen: UIImage, _ part: CGRect) -> [UInt8] {

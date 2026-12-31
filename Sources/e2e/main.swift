@@ -5,7 +5,7 @@ import E2EFormat
 import E2ERun
 import Foundation
 
-let version = "0.1.2"
+let version = "0.2.0"
 
 let usage = """
   e2e \(version): end-to-end tests of an iOS app, written as JSON files
@@ -25,6 +25,9 @@ let usage = """
     --packages <folder>       a folder of package checkouts, for tests that come with a package.
                               Left out: those of the build that made --app
     --package <name>=<folder> one package
+    --pose closed|halfOpen|open
+                              how far an iPhone Duo is open when a test starts that does not say it.
+                              Left out: closed, and with --attach as it is
     --json                    for a program: `check` as one object, `run` as one event per line
 
   check:
@@ -33,6 +36,7 @@ let usage = """
   run:
     --out <folder>            result.json, the pictures and the app's logs. Left out: .build/e2e/<time>
     --pictures png|jpeg       how the pictures are written. Left out: png
+    --control <program>       folds and turns an iPhone Duo where Xcode does not: docs/duo.md
     --cache <folder>          where the runner is built. Left out: ~/Library/Caches/modaal-e2e
 
   The exit status is 0 when all is well, 1 when a test failed or has an error, 2 when nothing could start, and 128 and the
@@ -60,13 +64,14 @@ nonisolated(unsafe) var stopSignal: Int32 = 0
 func check(_ words: [String]) throws -> Int32 {
   let arguments = try Arguments(words, flags: ["--json"], values: Arguments.ofTests + ["--device"])
   guard let device = Device(rawValue: arguments.value("--device") ?? "iphone") else { throw Arguments.Misuse(text: "--device is iphone or ipad") }
-  let (folder, tests) = try arguments.tests(for: device)
+  let (folder, tests) = try arguments.tests(for: device, arguments.pose(folds: device == .iphone))
   if arguments.has("--json") { print(Listing.json(folder, tests).text()) } else { Printer.print(tests, of: folder, withSteps: !arguments.words.isEmpty) }
   return (folder.findings + tests.flatMap(\.findings)).contains { $0.severity == .error } ? 1 : 0
 }
 
 func run(_ words: [String]) throws -> Int32 {
-  let arguments = try Arguments(words, flags: ["--json"], values: Arguments.ofTests + ["--attach", "--udid", "--out", "--pictures", "--cache"])
+  let own = ["--attach", "--udid", "--out", "--pictures", "--control", "--cache"]
+  let arguments = try Arguments(words, flags: ["--json"], values: Arguments.ofTests + own)
   guard let udid = arguments.value("--udid") else { throw Arguments.Misuse(text: "name a booted simulator with --udid: xcrun simctl list devices booted") }
   let subject: Run.Subject
   switch (arguments.path("--app"), arguments.value("--attach")) {
@@ -75,8 +80,8 @@ func run(_ words: [String]) throws -> Int32 {
   default: throw Arguments.Misuse(text: "name the app with --app, or the one that runs with --attach")
   }
   guard let pictures = Run.Pictures(rawValue: arguments.value("--pictures") ?? "png") else { throw Arguments.Misuse(text: "--pictures is png or jpeg") }
-  let xcode = try Xcode(), simulator = try Simulator(udid, simctl: xcode.simctl)
-  let (folder, tests) = try arguments.tests(for: simulator.device)
+  let xcode = try Xcode(), simulator = try Simulator(udid, simctl: xcode.simctl), control = try arguments.path("--control").map(Control.init)
+  let pose = try arguments.pose(folds: simulator.folds), (folder, tests) = try arguments.tests(for: simulator.device, pose)
   if let finding = folder.findings.first(where: { $0.severity == .error }) { throw Refusal("\(finding.file.path) \(finding.pointer): \(finding.text)") }
   if tests.isEmpty { throw Refusal("there are no tests in \(folder.url.path)") }
 
@@ -90,7 +95,9 @@ func run(_ words: [String]) throws -> Int32 {
     }
   }
   defer { rmdir(out.path) }  // When it is empty: nothing could start.
-  let results = try Run(subject, on: simulator, xcode: xcode, out: out, cache: cache, pictures: pictures, isStopped: { stopSignal != 0 }) { event in
+  let results = try Run(
+    subject, on: simulator, xcode: xcode, out: out, cache: cache, pictures: pictures, pose: pose, control: control, isStopped: { stopSignal != 0 }
+  ) { event in
     if isJSON { print(event.line) } else { printer.print(event, out: out) }
   }.perform(tests, of: folder.url, command: version)
   return stopSignal != 0 ? 128 + stopSignal : results.hasPassed ? 0 : 1

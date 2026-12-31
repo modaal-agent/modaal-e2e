@@ -1,0 +1,27 @@
+{
+  "schema": "e2e/1.1",
+  "title": "A round of the game goes on while the device opens and closes",
+  "launch": { "pose": "closed" },
+  "store": {},
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "store.buy", "product": "${lifetime}" },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "lifetime" },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "tap", "on": { "id": "game.ball" } },
+    { "do": "expect", "on": { "id": "game.ball" }, "value": "red, on the right" },
+    { "do": "screenshot", "name": "Closed", "on": { "id": "game.ball" } },
+    { "do": "fold", "to": "open" },
+    { "do": "tap", "on": { "at": [0.5, 0.8] }, "note": "Tap the square" },
+    { "do": "expect", "on": { "id": "game.ball" }, "value": "blue, on the right" },
+    { "do": "screenshot", "name": "Open" },
+    { "do": "fold", "to": "halfOpen" },
+    { "do": "tap", "on": { "id": "game.ball" } },
+    { "do": "expect", "on": { "id": "game.ball" }, "value": "blue, on the left" },
+    { "do": "screenshot", "name": "Half open", "on": { "id": "game.ball" } },
+    { "do": "fold", "to": "closed" },
+    { "do": "tap", "on": { "at": [0.5, 0.8] }, "note": "Tap the square" },
+    { "do": "expect", "on": { "id": "game.ball" }, "value": "red, on the left" },
+    { "do": "screenshot", "name": "Closed again" }
+  ]
+}

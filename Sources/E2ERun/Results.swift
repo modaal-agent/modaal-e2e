@@ -12,7 +12,7 @@ public struct Results: Codable, Sendable {
   public let version: String
   /// The folder of the tests.
   public let folder: String
-  public let simulator: Place
+  public var simulator: Place
   public let began: Date
   public var seconds = 0.0
   /// The user stopped it.
@@ -25,11 +25,13 @@ public struct Results: Codable, Sendable {
     public let model: String
     public let system: String
     public let device: Device
+    /// How far an iPhone Duo is open in the run, where a test does not say it.
+    public let pose: Pose?
   }
 
   public enum State: String, Codable, Sendable {
     case passed, failed
-    /// The test is for the other kind of device.
+    /// The test is for another kind of device, or of run.
     case skipped
     /// The check found an error in the test.
     case invalid
@@ -100,10 +102,7 @@ public enum Event: Sendable {
     switch self {
     case .building: Self.line(["event": "building"])
     case .ready(let simulator, let seconds):
-      Self.line([
-        "event": "ready", "udid": .string(simulator.udid), "name": .string(simulator.name), "model": .string(simulator.model),
-        "system": .string(simulator.system), "device": .string(simulator.device.rawValue), "seconds": .number(seconds),
-      ])
+      Self.line(.object((Self.json(simulator).object ?? [:]).merging(["event": "ready", "seconds": .number(seconds)]) { $1 }))
     case .began(let test):
       Self.line([
         "event": "began", "test": .string(test.id), "title": .string(test.title),

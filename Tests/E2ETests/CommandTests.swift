@@ -73,14 +73,48 @@ import Testing
     #expect(test["findings"]?.array?.map { $0["severity"] } == ["error", "note"])
   }
 
+  /// What other programs read to say why a test does not run on a device.
+  @Test func theListingSaysWhichDeviceATestIsFor() throws {
+    func test(_ launch: JSON, _ step: JSON) -> JSON { ["schema": "e2e/1.1", "title": "A", "launch": launch, "steps": [step]] }
+    let scratch = try Scratch([
+      "folds.json": test([:], ["do": "fold", "to": "open"]), "home.json": test([:], ["do": "home"]),
+      "may-fold.json": test([:], ["do": "fold", "to": "open", "optional": true]), "pose.json": test(["pose": "halfOpen"], ["do": "home"]),
+      "voice.json": test(["voiceOver": true], ["do": "home"]),
+    ])
+    defer { scratch.remove() }
+    let listing = try JSON(Data(try e2e("check", "--tests", scratch.url.path, "--json").text.utf8))
+    #expect(listing["tests"]?.array?.map { [$0["id"], $0["pose"], $0["folds"], $0["isForCover"]] } == [
+      ["folds", nil, true, false], ["home", nil, false, false], ["may-fold", nil, false, false], ["pose", "halfOpen", true, false],
+      ["voice", nil, false, true],
+    ])
+    #expect(try e2e("check", "--tests", scratch.url.path).text == """
+      folds     A  (iPhone Duo only)
+      home      A
+      may-fold  A
+      pose      A  (iPhone Duo only)
+      voice     A
+
+      5 tests, no errors
+
+      """)
+  }
+
+  @Test func checkReadsTheTestsAsARunWithThisPose() throws {
+    let (closed, open) = (try e2e("check", "\(Self.sample)/e2e/sideways.json"), try e2e("check", "\(Self.sample)/e2e/sideways.json", "--pose", "open"))
+    #expect(closed.text.contains("\n    The app has turned: its window is wider than high\n"))
+    #expect(open.text.contains("\n    The app has turned: on the inner screen its window is higher than wide\n"))
+  }
+
   @Test func theSchemaAndTheReferenceAreTheCommittedOnes() throws {
-    try Golden.compare(e2e("schema").text, with: "Schema/e2e-1.0.schema.json")
+    try Golden.compare(e2e("schema").text, with: "Schema/e2e-1.1.schema.json")
     try Golden.compare(e2e("reference").text, with: "docs/reference.md")
   }
 
   @Test(arguments: [
     ([], "e2e: say what to do"), (["fly"], "e2e: fly is not a command"), (["check", "--fast"], "e2e: --fast is not an option here"),
     (["check", "--tests"], "e2e: --tests needs a value"), (["check", "--device", "watch"], "e2e: --device is iphone or ipad"),
+    (["check", "--pose", "half"], "e2e: --pose is closed, halfOpen or open"),
+    (["check", "--device", "ipad", "--pose", "open"], "e2e: --pose is for an iPhone Duo"),
     (["check", "--tests", "/none"], "e2e: there is no folder /none: name the folder of the tests with --tests"),
     (["check", "--tests", "\(sample)/LICENSE"], "e2e: there is no folder \(sample)/LICENSE: name the folder of the tests with --tests"),
     (["check", "--tests", "\(sample)/failing", "\(sample)/e2e/hang.json"],

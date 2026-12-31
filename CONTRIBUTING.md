@@ -16,10 +16,13 @@ swift test                  # the package's tests, without a simulator
 scripts/sample.sh <udid>    # the sample's tests, on a booted simulator with iOS 27
 ```
 
-`scripts/sample.sh <udid> game link` runs two of the sample's tests. `scripts/simulator.sh iphone` boots a simulator of the newest
-iOS and prints its udid; it takes one that you have.
+`scripts/sample.sh <udid> game link` runs two of the sample's tests, and `scripts/sample.sh <udid> --pose open` runs them all on an iPhone
+Duo that is open. `scripts/simulator.sh iphone` boots a simulator of the newest iOS and prints its udid; it takes one that you have.
 
-CI runs the same, the sample on an iPhone and on an iPad: `.github/workflows/ci.yml`.
+CI runs the same: the sample on an iPhone, on an iPad and on an iPhone Duo, closed and open, and the tests that turn the device on an
+iPhone SE (`.github/workflows/ci.yml`). The scripts in `Sample/control` call programs that CI does not have. After a change to them run
+the sample on an iPhone Duo with iOS 27.2: `scripts/sample.sh <udid> --pose open --control Sample/control/hinge.sh`. Of its tests only
+`upside-down-and-flat` fails there, because neither program can lay the device flat.
 
 ## Where things are
 
@@ -38,7 +41,7 @@ CI runs the same, the sample on an iPhone and on an iPad: `.github/workflows/ci.
 - **A step or a key is written down once**, in `Verb.swift` or `Form.swift`. The check, the JSON schema and `docs/reference.md` come from
   there. `UPDATE_GOLDEN=1 swift test` writes the schema, the reference and the files in `Tests/E2ETests/Golden` anew; look at their
   changes before you commit them.
-- **A new step** has a row in the table, its work in the runner or in `Session.swift`, a row in `StepTests.swift`, and a place in the
+- **A new step** has a row in the table, its work in the runner or in `Session.swift`, rows in `Golden/steps.json`, and a place in the
   sample's tests. A new file of the runner also goes into `Package.swift`.
 - **The runner uses Apple's public interfaces only.**
 - **A time or a limit in the code says where it comes from**: what was measured, and on which iOS.
@@ -50,7 +53,8 @@ CI runs the same, the sample on an iPhone and on an iPad: `.github/workflows/ci.
 ## Versions
 
 A version is a tag `MAJOR.MINOR.PATCH`. `e2e --version` prints it from `Sources/e2e/main.swift`. The format has a version of its own,
-`e2e/1.0`: a test of a newer minor version can hold a step that an older command does not know, and the command then says so.
+`e2e/1.1`. A new step, key or value raises its minor version, unless no release has the last one yet, and gets a row in `Form.since`: a file
+that uses it has to name that version, so that an older command says that it has to be updated. The schema's file takes the new name.
 
 To publish one, set it in `main.swift`, write its day into the changelog's heading, and push both to `main`. When CI has passed, push the
 tag. `.github/workflows/release.yml` then makes the release, with the archive that `scripts/archive.sh` writes.

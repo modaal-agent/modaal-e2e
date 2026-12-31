@@ -10,9 +10,8 @@
     { "do": "expect", "on": { "id": "home.microphone" }, "value": "granted" },
     { "do": "screenshot", "name": "Dark" },
     { "do": "rotate", "to": "landscape" },
-    { "do": "scrollTo", "on": { "id": "home.held" } },
-    { "do": "expect", "on": { "id": "home.held" }, "value": "sideways" },
+    { "do": "use", "steps": "is-sideways" },
     { "do": "rotate", "to": "portrait" },
-    { "do": "expect", "on": { "id": "home.held" }, "value": "upright" }
+    { "do": "use", "steps": "is-upright" }
   ]
 }

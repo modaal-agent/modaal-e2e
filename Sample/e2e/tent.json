@@ -1,0 +1,16 @@
+{
+  "schema": "e2e/1.1",
+  "title": "The device stands as a tent, with the app on the cover screen",
+  "launch": { "pose": "open" },
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "fold", "angle": 30 },
+    { "do": "rotate", "to": "landscapeRight" },
+    { "do": "scrollTo", "on": { "id": "home.window" } },
+    { "do": "expect", "on": { "id": "home.window" }, "value": "wide" },
+    { "do": "scrollTo", "on": { "id": "home.size" }, "direction": "down" },
+    { "do": "doubleTap", "on": { "id": "home.size" } },
+    { "do": "expect", "on": { "id": "home.size" }, "text": "Large" },
+    { "do": "screenshot", "name": "A tent" }
+  ]
+}

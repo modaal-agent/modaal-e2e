@@ -1,0 +1,9 @@
+#!/bin/bash
+# Copyright (c) 2026 Modaal.dev
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Stands in for a program of `--control`. Each call is a line of `calls`.
+root="$(cd "$(dirname "$0")" && pwd)"
+echo "control $*" >> "$root/calls"
+if [ -f "$root/hangs-control" ]; then exec sleep 60; fi
+if [ -f "$root/no-control" ]; then echo "looking for the hinge"; echo "the device has no hinge" >&2; exit 3; fi

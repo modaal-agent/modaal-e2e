@@ -19,13 +19,41 @@ extension Runner {
     }
   }
 
-  /// The app's window. On a device with two screens, such as an open iPhone Duo, the main screen is the dark cover display, and
-  /// the frame of the app itself lies on its side.
-  var window: XCUIElement { XCUIScreen.screens.count == 1 ? app : app.windows.firstMatch }
+  /// The app's window. On an open iPhone Duo the frame of the app itself lies on its side.
+  var window: XCUIElement { window(of: app) }
 
-  /// The screen the app is on.
+  func window(of app: XCUIApplication) -> XCUIElement { XCUIScreen.screens.count == 1 ? app : app.windows.firstMatch }
+
+  /// The part of the screen that a place's app has. For the system that is the whole screen, by its picture: SpringBoard's own frame turns
+  /// with an app only while a sheet is over it, and on an iPhone Duo it is always the cover screen's (iOS 27.3).
+  func room(of name: String?) -> CGRect {
+    name == "system" ? CGRect(origin: .zero, size: picture.size) : window(of: root(name)).frame
+  }
+
+  /// The screen that is lit. An app stands on its head on a device that is held upside down, and on the inner screen of an iPhone Duo held
+  /// `landscapeRight`. XCTest calls such a picture `up` (iOS 26.5 to 27.3; the inner screen's with iOS 27.2).
   var picture: UIImage {
-    (XCUIScreen.screens.count == 1 || app.state != .runningForeground ? XCUIScreen.main.screenshot() : window.screenshot()).image
+    let image = lit.image
+    guard held == .portraitUpsideDown || held == .landscapeRight, image.imageOrientation == .up, let pixels = image.cgImage, stands == .down
+    else { return image }
+    return UIImage(cgImage: pixels, scale: image.scale, orientation: .down)
+  }
+
+  /// Of an iPhone Duo's two screens, XCTest's main one is the lit one from iOS 27.3 on, and always the cover before. There the app's window
+  /// is on the lit one, and in the background it is the one whose picture has more bytes for its size: a dark screen's is black.
+  private var lit: XCUIScreenshot {
+    guard XCUIScreen.screens.count > 1 else { return XCUIScreen.main.screenshot() }
+    if #available(iOS 27.3, *) {
+      // While the device folds, the main one can be off already, and a screen that is off has no picture.
+      for _ in 0..<40 {
+        if let picture = quietly({ XCUIScreen.main.screenshot() }) { return picture }
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+      }
+      return XCUIScreen.main.screenshot()
+    }
+    if isInFront { return window.screenshot() }
+    func bytes(_ picture: XCUIScreenshot) -> Double { Double(picture.pngRepresentation.count) / (picture.image.size.width * picture.image.size.height) }
+    return XCUIScreen.screens.map { $0.screenshot() }.max { bytes($0) < bytes($1) } ?? XCUIScreen.main.screenshot()
   }
 
   /// The element as it is now, or `nil` when it is not there. XCTest notes a failure for a value of an element that has just gone, and
@@ -37,6 +65,15 @@ extension Runner {
       if let seen = try? element.snapshot() { return seen }
     }
     return nil
+  }
+
+  /// Where the element is, or `nil` when it is not there. While the screen is turned, a snapshot has the system's elements at wrong places:
+  /// the App Store's sheet 236 points beside its own on an iPhone 17 held sideways, 141 on an open iPhone Duo held upright (iOS 27.3). The
+  /// element's own frame is right everywhere, and takes 0.1 s more.
+  func frame(of element: XCUIElement, in app: String?) -> CGRect? {
+    guard let seen = look(at: element)?.frame else { return nil }
+    if app == nil { return seen }
+    return quietly { element.frame }  // It can go between the two.
   }
 
   func takePicture(_ step: Step) throws {
@@ -52,25 +89,25 @@ extension Runner {
     try file.write(to: URL(fileURLWithPath: path))
   }
 
-  /// Every element with an identifier, a label or a value, and its frame in fractions of the window: left, top, right, bottom.
-  func elements(of app: XCUIApplication) -> [[String: Any]] {
-    let window = app.frame
+  /// Every element with an identifier, a label or a value, and its frame in fractions of the window: left, top, right, bottom. The
+  /// system's have no frame while the screen is turned, because a snapshot has them at wrong places then.
+  func elements(of name: String?) -> [[String: Any]] {
+    let window = room(of: name), hasPlaces = name == nil || picture.imageOrientation == .up
     var rows: [[String: Any]] = []
     func add(_ part: XCUIElementSnapshot) {
       let value = part.value as? String ?? ""
       if part.elementType != .application, !(part.identifier.isEmpty && part.label.isEmpty && value.isEmpty) {
-        let frame = [
-          part.frame.minX / window.width, part.frame.minY / window.height, part.frame.maxX / window.width, part.frame.maxY / window.height,
-        ]
+        let place = part.frame.offsetBy(dx: -window.minX, dy: -window.minY)
+        let frame = [place.minX / window.width, place.minY / window.height, place.maxX / window.width, place.maxY / window.height]
         var row: [String: Any] = ["kind": Self.names[part.elementType] ?? "other"]
         // An element without a place has an infinite frame, and JSON has no such number.
-        if frame.allSatisfy(\.isFinite) { row["frame"] = frame.map { ($0 * 1000).rounded() / 1000 } }
+        if hasPlaces, frame.allSatisfy(\.isFinite) { row["frame"] = frame.map { ($0 * 1000).rounded() / 1000 } }
         for (key, text) in [("id", part.identifier), ("label", part.label), ("value", value)] where !text.isEmpty { row[key] = text }
         rows.append(row)
       }
       part.children.forEach(add)
     }
-    if window.width > 0, let all = look(at: app) { add(all) }
+    if window.width > 0, let all = look(at: root(name)) { add(all) }
     return rows
   }
 

@@ -7,7 +7,7 @@ public enum Schema {
   public static var json: JSON {
     [
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "title": "e2e/1.0: end-to-end tests of an app",
+      "title": .string("\(Form.versionName): end-to-end tests of an app"),
       "description": "A test, a file of shared steps, or the settings of a folder of tests.",
       "anyOf": [["$ref": "#/$defs/test"], ["$ref": "#/$defs/shared"], ["$ref": "#/$defs/settings"]],
       "$defs": [
@@ -56,6 +56,7 @@ public enum Schema {
     case .flag: ["type": "boolean"]
     case .seconds: ["type": "number", "exclusiveMinimum": 0]
     case .days: ["type": "number", "minimum": 0]
+    case .degrees: ["type": "number", "minimum": 0, "maximum": 180]
     // A value can take the place of a word.
     case .choice(let choices): ["anyOf": [["enum": .array(choices.map(JSON.string))], ["type": "string", "pattern": #"\$\{[^}]+\}"#]]]
     case .number(let choices): ["enum": .array(choices.map { .number(Double($0)) })]
