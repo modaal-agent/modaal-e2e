@@ -76,6 +76,9 @@ final class Runner: XCTestCase {
       if try wait(step.timeout, { app.state == .runningForeground ? nil : true }) == nil {
         throw StepError("the app is still in front after \(step.timeout.plain) s")
       }
+    case "front":
+      XCUIApplication(bundleIdentifier: Bundle.main.bundleIdentifier ?? "").activate()
+      try screenSettled()
     case "rotate": return try rotate(step)
     case "fold": return try fold(step)
     case "tap", "doubleTap", "press", "type", "clear", "swipe", "drag", "scrollTo": try touch(step)

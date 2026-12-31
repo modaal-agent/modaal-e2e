@@ -37,6 +37,7 @@ test files:
 | --- | --- |
 | `attach` | takes the running app as the one to touch, and makes its window as large as the screen of an iPad. The answer has its `pid`, which `e2e` compares with the process it launched |
 | `rotate` | `to`: a way, as in a test. `isMoved`: another program has turned the device already. `isTent`: an iPhone Duo can stand as a tent, where the app takes the other one of the two sideways ways. For an app in front the answer has `isTurned`: whether it stands as the device is held. Held upside down or flat an app can stay as it was, so the answer does not have it then |
+| `front` | brings the runner's own empty screen before the Home Screen. It comes before an iPhone Duo is folded for a test's start |
 | `fold` | `angle`: what the hinge gets, in degrees. `isMoved`: another program has moved it already. `screen`: `cover` or `inner`, the one that has to be lit in the `timeout`. The answer then has `isLit`: whether it was |
 | `screenshot` | `path`: where the runner writes the picture, as JPEG when it ends with `.jpg`, else as PNG |
 | `elements` | the answer has `app` and `system`: the lists of `elements.json`. The app's is empty when it is in the background |

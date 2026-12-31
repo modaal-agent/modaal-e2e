@@ -221,6 +221,10 @@ final class Session {
       // Somebody may have opened the device by hand: `compare` sees it.
       if control == nil, wanted != .halfOpen { return }
     }
+    // On GitHub's Macs, virtual machines with macOS 27.0, the Home Screen's animation did not end when the device opened, in 2 of 2 runs. After
+    // that no angle of the hinge changed the screen any more (iOS 27.3). With an app in front the device opened there each time. So the
+    // runner's own screen stands before the Home Screen meanwhile. An app that ran before the run is in front itself.
+    if !isAttached, wanted != pose { _ = try ask(["do": "front"]) }
     try fold(to: wanted, within: 10)
   }
 
