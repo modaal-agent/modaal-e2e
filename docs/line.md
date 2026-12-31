@@ -15,7 +15,8 @@ the line has no version of its own.
 A simulator's programs share the Mac's network, so the runner connects to that port. Each side writes JSON objects, one on each line,
 in UTF-8.
 
-1. The runner says who it is: `{"token": "…", "os": "27.2", "device": "iPhone 17"}`. A connection with another token is closed.
+1. The runner says who it is: `{"token": "…", "os": "27.2", "device": "iPhone 17"}`. A connection with another token is closed. On an
+   iPhone Duo it also says which `screen` is lit, `cover` or `inner`, and the `angle` of the hinge when XCTest can move it.
 2. `e2e` sends a step. The runner performs it and answers with one line. Then `e2e` sends the next step.
 3. After `{"do": "quit"}` the runner answers and ends. It also ends when the connection closes.
 
@@ -35,7 +36,8 @@ test files:
 | `do` | |
 | --- | --- |
 | `attach` | takes the running app as the one to touch, and makes its window as large as the screen of an iPad. The answer has its `pid`, which `e2e` compares with the process it launched |
-| `rotate` | `to`: `portrait` or `landscape`. For an app in front the answer has `isTurned`: whether its window has turned with the device |
+| `rotate` | `to`: a way, as in a test. `isTent`: an iPhone Duo can stand as a tent, where the app takes the other one of the two sideways ways. For an app in front the answer has `isTurned`: whether it stands as the device is held. Held upside down or flat an app can stay as it was, so the answer does not have it then |
+| `fold` | `angle`: what the hinge gets, in degrees. `isMoved`: it stays as it is, and the runner only looks. `screen`: `cover` or `inner`, the one that has to be lit in the `timeout`. The answer then has `isLit`: whether it was |
 | `screenshot` | `path`: where the runner writes the picture, as JPEG when it ends with `.jpg`, else as PNG |
 | `elements` | the answer has `app` and `system`: the lists of `elements.json`. The app's is empty when it is in the background |
 | `audit` | the answer has `issues` |

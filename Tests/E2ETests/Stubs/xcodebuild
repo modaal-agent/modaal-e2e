@@ -25,7 +25,8 @@ app() { cat "$root/app.pid"; }
 # The step ends when the next line, `stop`, comes.
 stopped() { read -r _ <&3; say '{"ok":false,"error":"stopped"}'; say '{"ok":true}'; }
 
-say "{\"token\":\"$(value EnvironmentVariables:E2E_TOKEN)\"}"
+# `hello` has what the runner says of an iPhone Duo beside this.
+say "{\"token\":\"$(value EnvironmentVariables:E2E_TOKEN)\"$(cat "$root/hello" 2> /dev/null)}"
 while IFS= read -r line <&3; do
   echo "runner $line" >> "$root/calls"
   case "$line" in
@@ -43,6 +44,10 @@ while IFS= read -r line <&3; do
       say "{\"ok\":true,\"reads\":[\"Welcome Heading\",\"Play Button\"$late]}"
       ;;
     *'"do":"rotate"'*) if [ -f "$root/no-turn" ]; then say '{"ok":true,"isTurned":false}'; else say '{"ok":true,"isTurned":true}'; fi ;;
+    *'"do":"fold"'*'"screen":"inner"'*)
+      # With `stuck` it is the first fold that does nothing.
+      if [ -f "$root/stays-closed" ] || rm "$root/stuck" 2> /dev/null; then say '{"ok":true,"isLit":false}'; else say '{"ok":true,"isLit":true}'; fi
+      ;;
     *'"do":"audit"'*) say '{"ok":true,"issues":[{"says":"Contrast nearly passed","more":"A larger font would do.","on":"home.play"}]}' ;;
     *'"do":"elements"'*) say '{"ok":true,"app":[{"kind":"button","id":"home.play","frame":[0,0,1,1]}],"system":[]}' ;;
     *'"do":"screenshot"'*) echo "PNG" > "$(sed -E 's/.*"path":"([^"]*)".*/\1/' <<< "$line")"; say '{"ok":true}' ;;

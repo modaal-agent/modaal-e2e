@@ -46,8 +46,11 @@ public final class Simulator {
     throw Refusal("there is no simulator \(udid): xcrun simctl list devices")
   }
 
-  /// Whether it turns when a test turns the device. An iPhone Duo's simulator with iOS 27.2 keeps its screen as it is.
-  var turns: Bool { model != "iPhone Duo" || system.compare("iOS 27.3", options: .numeric) != .orderedAscending }
+  /// Whether the device can be folded: an iPhone Duo.
+  public var folds: Bool { model.hasPrefix("iPhone Duo") }
+
+  /// Whether it turns when XCTest turns the device. An iPhone Duo's simulator with iOS 27.2 keeps its screen as it is.
+  var turns: Bool { !folds || system.compare("iOS 27.3", options: .numeric) != .orderedAscending }
 
   private func ask(_ arguments: String...) throws -> Program.Answer { try Program.call(simctl, arguments, isStopped: isStopped) }
 

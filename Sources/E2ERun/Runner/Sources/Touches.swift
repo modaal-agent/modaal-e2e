@@ -125,7 +125,9 @@ extension Runner {
   /// the list's edge. At 350 points a second a list moves as far as the finger. At XCTest's default, 500, it runs on, past a row that
   /// it has not shown yet.
   private func scroll(to place: Place, up: Bool, from: Place?, _ timeout: Double) throws {
-    let element = find(place), window = place.app == nil ? window : root(place.app), end = Date(timeIntervalSinceNow: timeout)
+    let element = find(place), end = Date(timeIntervalSinceNow: timeout)
+    // The system's sheets lie over the app.
+    let window = window(of: place.app == "system" && isInFront ? app : root(place.app))
     var frame = window.frame
     let start = from.map(position).map { CGVector(dx: ($0.x - frame.minX) / frame.width, dy: ($0.y - frame.minY) / frame.height) }
     var last: CGRect?, stuck = 0
@@ -133,7 +135,7 @@ extension Runner {
       // How far the list has to go, in fractions of the window. A row it does not hold yet is below, or above.
       let most = start == nil ? 0.6 : 0.4
       var way = up ? most : -most
-      if let now = look(at: element)?.frame {
+      if let now = self.frame(of: element, in: place.app) {
         frame = window.frame
         let height = (now.midY - frame.minY) / frame.height
         stuck = now == last ? stuck + 1 : 0
@@ -146,7 +148,7 @@ extension Runner {
       point(way > 0 ? low : high).press(forDuration: 0.05, thenDragTo: point(way > 0 ? high : low), withVelocity: 350, thenHoldForDuration: 0)
       try rest(0.1)
     }
-    guard let last = look(at: element) else { throw StepError("not found after scrolling for \(timeout.plain) s") }
-    if !window.frame.contains(last.frame.middle) { throw StepError("still off the screen after scrolling") }
+    guard let last = self.frame(of: element, in: place.app) else { throw StepError("not found after scrolling for \(timeout.plain) s") }
+    if !window.frame.contains(last.middle) { throw StepError("still off the screen after scrolling") }
   }
 }

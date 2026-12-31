@@ -2,6 +2,16 @@
 
 ## 0.2.0
 
+- **iPhone Duo.** `launch.pose` says how far the device is open when the app starts, the step `fold` opens and closes it, and
+  `e2e run --pose open` runs the tests on the inner screen. That needs Xcode 27.3 and iOS 27.3.
+  [Tests on an iPhone Duo](https://github.com/modaal-agent/modaal-e2e/blob/0.2.0/docs/duo.md) shows such a run.
+- **Every way to hold the device.** `rotate` also takes `landscapeLeft`, `landscapeRight`, `portraitUpsideDown`, `faceUp` and `faceDown`,
+  and `launch.orientation` the first three.
+- The format is `e2e/1.1`. A file with one of the new words names this version as its `schema`. A file of `e2e/1.0` stays as it is.
+- `shared/<name>.open.json` takes the place of `shared/<name>.json` in a test that starts with the device open.
+- On an open iPhone Duo `store.confirm` failed with "off the screen", the places in `elements.json` were wrong, and with iOS 27.1 and
+  27.2 the pictures were black.
+- `elements.json` has no `frame` for the elements of `system` while the device is held sideways. It had wrong ones.
 - While VoiceOver is on, `tap` and `type` give the app a short touch. It was one of 1.1 s, which a SwiftUI view with `onTapGesture` does
   not take, and which could open the menu of a text field.
 - On a new simulator or a busy Mac the first touches of a test with VoiceOver could count three times, because VoiceOver did not work

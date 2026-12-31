@@ -21,6 +21,7 @@ let package = Package(
         .embedInCode("Runner/Sources/Elements.swift"),
         .embedInCode("Runner/Sources/Expect.swift"),
         .embedInCode("Runner/Sources/Line.swift"),
+        .embedInCode("Runner/Sources/Position.swift"),
         .embedInCode("Runner/Sources/Runner.swift"),
         .embedInCode("Runner/Sources/Stillness.swift"),
         .embedInCode("Runner/Sources/Store.swift"),

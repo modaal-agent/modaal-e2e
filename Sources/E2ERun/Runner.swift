@@ -15,6 +15,8 @@ final class Runner {
   private let line = try? Line()
   private let program: Program
   private let isStopped: () -> Bool
+  /// What it said of the device as it started, on an iPhone Duo.
+  private let hello: JSON
 
   /// Starts it and waits until it asks for the first step: 5 to 9 s, about 20 s on a simulator's first use.
   init(isStopped: @escaping () -> Bool, start: (Line) throws -> Program) throws {
@@ -23,7 +25,7 @@ final class Runner {
     program = try start(line)
     let program = program, began = ContinuousClock.now
     do {
-      _ = try line.accept {
+      hello = try line.accept {
         if isStopped() { throw Refusal.stopped }
         if program.hasEnded { throw Refusal("the runner ended before it was ready") }
         if began.passed > 180 { throw Refusal("the runner was not ready in 180 s") }
@@ -31,6 +33,18 @@ final class Runner {
     } catch {
       program.end()
       throw error
+    }
+  }
+
+  /// Whether it can move the hinge.
+  var folds: Bool { hello["angle"] != nil }
+
+  /// How far the device was open, by the screen that was lit. The inner one stays lit from 180° down to 90°.
+  var pose: Pose? {
+    switch hello["screen"]?.string {
+    case "cover": .closed
+    case "inner": (hello["angle"]?.number ?? 180) < 135 ? .halfOpen : .open
+    default: nil
     }
   }
 

@@ -1,0 +1,10 @@
+{
+  "schema": "e2e/1.1",
+  "title": "The device is held upside down, and laid flat: the app may stay as it was, and a touch finds its element",
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "use", "steps": "turn", "with": { "way": "portraitUpsideDown", "size": "Large" } },
+    { "do": "use", "steps": "turn", "with": { "way": "faceUp", "size": "Small" } },
+    { "do": "use", "steps": "turn", "with": { "way": "faceDown", "size": "Large" } }
+  ]
+}

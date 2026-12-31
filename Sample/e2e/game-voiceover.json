@@ -1,0 +1,14 @@
+{
+  "schema": "e2e/1.0",
+  "title": "VoiceOver reads the game's ball",
+  "store": {},
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "store.buy", "product": "${lifetime}" },
+    { "do": "expect", "on": { "id": "home.access" }, "value": "lifetime" },
+    { "do": "tap", "on": { "id": "home.play" } },
+    { "do": "expect", "on": { "id": "game.ball" } },
+    { "do": "voiceOver.on" },
+    { "do": "voiceOver", "reads": ["Back button", "Ball red, on the left"] }
+  ]
+}

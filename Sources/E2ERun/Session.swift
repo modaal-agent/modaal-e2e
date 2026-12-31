@@ -24,6 +24,10 @@ final class Session {
   private var log: Int32 = -1
   private var pid: pid_t?
   private var isVoiceOverOn = false
+  /// How far an iPhone Duo is open, as this session moved it. `nil`: not known.
+  private var pose: Pose?
+  /// How far it was open when the first runner started.
+  private(set) var found: Pose?
   /// The app's language and region, such as `en_US`, and the language that VoiceOver has been given.
   private var locale = "", spoken: String?
   private var appearance: String?
@@ -46,17 +50,24 @@ final class Session {
   func start() throws {
     guard runner == nil else { return }
     runner = try startRunner()
+    found = found ?? runner?.pose
     if !isAttached { _ = try? runner?.ask(["do": "clean"]) }
   }
 
   /// Brings the app to the test's first step. The order matters: an app asks the App Store for its products as it starts, so the
-  /// store session is there before the launch, and the simulator has forgotten the app before the session starts.
-  func begin(_ test: Test, folder: URL) throws {
+  /// store session is there before the launch, and the simulator has forgotten the app before the session starts. Without a `pose` the
+  /// device stays as far open as it is.
+  func begin(_ test: Test, folder: URL, pose: Pose?) throws {
     (self.test, self.folder, stack, isVoiceOverOn, remarks) = (test, folder, nil, false, [])
     locale = Session.locale(of: test.launch)
     log = open(folder.appending(path: "app.log").path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0o644)
     try start()
-    guard test.isFresh, !isAttached else { return try attach() }
+    let pose = simulator.folds ? pose : nil
+    if let pose { try begin(in: pose) }
+    guard test.isFresh, !isAttached else {
+      try attach()
+      return try compare(pose)
+    }
 
     let store: [String: JSON]? = test.store.map { store in
       store.merging(["do": "store.start", "config": .string(test.storekit?.path ?? "")]) { $1 }
@@ -72,7 +83,9 @@ final class Session {
     let look = test.launch["appearance"]?.string ?? "light"
     if look != appearance { try simulator.look(look) }
     appearance = look
-    let named = test.launch["orientation"], turn: JSON = ["do": "rotate", "to": named ?? .string(app.orientation(on: simulator.device))]
+    // The inner screen of an iPhone Duo is wider than high when the device is held upright, for an app that allows only sideways too.
+    let named = test.launch["orientation"]?.string, isInside = pose != nil && pose != .closed
+    let turn: JSON = ["do": "rotate", "to": .string(named ?? (isInside ? "portrait" : app.orientation(on: simulator.device)))]
     _ = try ask(turn)
     if let store {
       _ = try ask(.object(store))
@@ -82,7 +95,8 @@ final class Session {
     }
     if test.launch["voiceOver"]?.bool == true { try turnVoiceOver(on: true) }
     try launch(test.launch)
-    // Now the app has a window that shows whether it turned.
+    // Now the app has a window that shows which screen it is on, and whether it turned.
+    try compare(pose)
     if named != nil { noteTurn(try ask(turn, app: pid)) }
   }
 
@@ -148,6 +162,8 @@ final class Session {
       if pid == nil { try findApp(2) }
     case "pause": try pause(step.fields["seconds"]?.number ?? 0)
     case "return": try attach()
+    case "rotate": try send(step, canBeTent ? ["isTent": true] : [:], &result)
+    case "fold": try fold(step)
     case "voiceOver.on": try turnVoiceOver(on: true)
     case "voiceOver.off": try turnVoiceOver(on: false)
     case "voiceOver": try compareVoiceOver(step)
@@ -179,12 +195,79 @@ final class Session {
     if answer["ok"] != true { throw Failure(text: answer["error"]?.string ?? "the runner did not say why") }
   }
 
-  /// The answer to `rotate`. The next check of a test fails when the app has not turned, and its error does not say why.
+  // MARK: The device
+
+  private static let folding = "This simulator folds with Xcode 27.3 and iOS 27.3 or later"
+
+  private static func isStillLit(_ wanted: Pose, _ seconds: Double) -> String {
+    "the \(wanted == .closed ? "inner" : "cover") screen is still lit after \(seconds.plain) s"
+  }
+
+  private func fold(_ step: Step) throws {
+    guard simulator.folds else { throw Failure(text: "\(simulator.model) does not fold") }
+    if let wanted = step.fields["to"]?.string.flatMap(Pose.init) { return try fold(to: wanted, within: step.timeout) }
+    pose = nil
+    _ = try move(step.angle ?? 0, to: nil, within: step.timeout)
+  }
+
+  /// Folds the device before a test's first step.
+  private func begin(in wanted: Pose) throws {
+    // Where nothing folds it, somebody may have opened it by hand: `compare` sees it.
+    if runner?.folds != true, wanted != .halfOpen { return }
+    try fold(to: wanted, within: 10)
+  }
+
+  /// A simulator can stay between its two screens, both dark, for this run and the next ones, until the hinge goes back and comes again.
+  /// It came in 6 of 9 starts after a test that had folded to 120°, 45°, 90°, 30° and 90°, and in none of 75 others (iOS 27.3).
+  private func fold(to wanted: Pose, within seconds: Double) throws {
+    // From 40° or 45°, with the cover screen lit, 90° lit the inner one in 1 of 3 tries, and from 180° each time (iOS 27.3).
+    let angles = wanted == .halfOpen && pose == nil ? [180, 90] : [wanted.angle]
+    pose = nil
+    for angle in angles {
+      // On a busy Mac the other screen stood still after 1.7 s.
+      if try move(angle, to: wanted, within: min(seconds, 5)) { continue }
+      _ = try move(wanted == .closed ? 180 : 0, to: nil, within: 5)
+      if try !move(angle, to: wanted, within: seconds) { throw Failure(text: Session.isStillLit(wanted, seconds)) }
+      remarks.append("The simulator did not change its screen at first. The device was folded back and once more.")
+    }
+    pose = wanted
+  }
+
+  /// Gives the hinge an angle, and answers whether the pose's screen is lit then.
+  private func move(_ angle: Double, to pose: Pose?, within seconds: Double) throws -> Bool {
+    guard runner?.folds == true else { throw Failure(text: Session.folding) }
+    var line: [String: JSON] = ["do": "fold", "angle": .number(angle), "timeout": .number(seconds)]
+    if let pose { line["screen"] = .string(pose.screen) }
+    // The hinge may take 5 s, and the screen 5 s to stand still.
+    let answer = try ask(.object(line), limit: seconds + 15, app: pid)
+    remarks += answer["warnings"]?.strings ?? []
+    return answer["isLit"] != false
+  }
+
+  /// Whether the app is on the screen that belongs to the pose.
+  private func compare(_ pose: Pose?) throws {
+    guard let pose else { return }
+    let answer = try ask(["do": "fold", "screen": .string(pose.screen), "isMoved": true, "timeout": 10], app: pid)
+    guard answer["isLit"] == false else { return }
+    throw Failure(text: Session.isStillLit(pose, 10) + (runner?.folds == true ? "" : ". \(Session.folding)"))
+  }
+
+  /// Whether an iPhone Duo can stand as a tent: its hinge has another angle than a pose's, or nobody knows it.
+  private var canBeTent: Bool { simulator.folds && pose == nil }
+
+  /// Whether the app has not turned and should have. On the inner screen of an iPhone Duo every app turns, whatever its `Info.plist` allows.
+  private func isLeftBehind(_ answer: JSON) -> Bool {
+    answer["isTurned"] == false && (app.turns(on: simulator.device) || pose.map { $0 != .closed } == true)
+  }
+
+  /// The answer to a turn. The next check of a test fails when the app has not turned, and its error does not say why.
   private func noteTurn(_ answer: JSON) {
-    guard answer["isTurned"] == false, app.turns(on: simulator.device) else { return }
+    guard isLeftBehind(answer) else { return }
     remarks.append(
       simulator.turns ? "The app did not turn with the device." : "This simulator does not turn. An iPhone Duo's turns with iOS 27.3 and later.")
   }
+
+  // MARK: The app
 
   private func launch(_ launch: [String: JSON]) throws {
     // Always named, so that a price or a date reads the same on every Mac: a new simulator takes the Mac's own language and region.

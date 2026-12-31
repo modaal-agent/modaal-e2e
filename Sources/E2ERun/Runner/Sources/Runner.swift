@@ -14,6 +14,8 @@ final class Runner: XCTestCase {
   private var line: Line!
   private var warnings: [String] = []
   var issue: String?
+  /// How the device is held. One that is laid flat keeps the app as it was.
+  var held = UIDeviceOrientation.portrait
 
   func testSteps() throws {
     continueAfterFailure = true
@@ -21,9 +23,9 @@ final class Runner: XCTestCase {
     line = try Line(port: UInt16(environment["E2E_PORT"] ?? "") ?? 0)
     bundle = environment["E2E_APP"] ?? ""
     app = XCUIApplication(bundleIdentifier: bundle)
-    line.write([
-      "token": environment["E2E_TOKEN"] ?? "", "os": UIDevice.current.systemVersion, "device": UIDevice.current.name,
-    ])
+    held = XCUIDevice.shared.orientation
+    let hello = ["token": environment["E2E_TOKEN"] ?? "", "os": UIDevice.current.systemVersion, "device": UIDevice.current.name]
+    line.write(position.merging(hello) { $1 })
     while let step = line.read() {
       // XCTest keeps the pictures of a test method until it returns, and this method is the whole run. With a pool per step
       // the runner stays at 80 MB; without one it grew by 150 MB a minute.
@@ -33,6 +35,8 @@ final class Runner: XCTestCase {
   }
 
   private func answer(_ step: Step) -> [String: Any] {
+    // While the runner waited for the line, XCTest could not take note of an app that ended.
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.01))
     (warnings, issue) = ([], nil)
     var answer: [String: Any]
     do {
@@ -54,6 +58,15 @@ final class Runner: XCTestCase {
     if issue.severity == .warning { warnings.append(text) } else { self.issue = text }
   }
 
+  /// What `look` gives, or `nil` when XCTest notes a failure for it.
+  func quietly<Value>(_ look: () -> Value) -> Value? {
+    let known = issue
+    defer { issue = known }
+    issue = nil
+    let value = look()
+    return issue == nil ? value : nil
+  }
+
   private func perform(_ step: Step) throws -> [String: Any] {
     switch step.verb {
     case "attach", "return": return try attach()
@@ -63,13 +76,14 @@ final class Runner: XCTestCase {
       if try wait(step.timeout, { app.state == .runningForeground ? nil : true }) == nil {
         throw StepError("the app is still in front after \(step.timeout.plain) s")
       }
-    case "rotate": return try rotate(toLandscape: step.text("to") == "landscape", within: min(step.timeout, 5))
+    case "rotate": return try rotate(step)
+    case "fold": return try fold(step)
     case "tap", "doubleTap", "press", "type", "clear", "swipe", "drag", "scrollTo": try touch(step)
     case "expect": try expect(step)
     case "screenshot": try takePicture(step)
     case "elements":
       if app.state == .notRunning { throw StepError("the app does not run") }
-      return ["app": isInFront ? elements(of: app) : [], "system": elements(of: springboard)]
+      return ["app": isInFront ? elements(of: nil) : [], "system": elements(of: "system")]
     case "audit":
       try comesToFront(step.timeout)
       return ["issues": try audit(step.timeout)]
@@ -113,21 +127,6 @@ final class Runner: XCTestCase {
     guard try wait(5, { zoom.exists ? true : nil }) != nil else { return }
     tap(zoom)
     _ = try wait(5) { sides(app) == sides(springboard) ? true : nil }
-  }
-
-  /// Turns the device, and waits until the app's window has turned with it. On a slow Mac that took 1.6 s at most; a window that does not
-  /// turn costs all the `seconds`.
-  private func rotate(toLandscape: Bool, within seconds: Double) throws -> [String: Any] {
-    XCUIDevice.shared.orientation = toLandscape ? .landscapeLeft : .portrait
-    guard isInFront else { return [:] }
-    let isTurned = try wait(seconds) { () -> Bool? in
-      let size = window.frame.size
-      // An open iPhone Duo, 951 × 669 points, is wider than high when it is held upright. No other iPhone's short side has more than 466.
-      let isOpen = UIDevice.current.userInterfaceIdiom == .phone && min(size.width, size.height) > 600
-      return (size.width > size.height) == (toLandscape != isOpen) ? true : nil
-    } != nil
-    try screenSettled(around: window.frame)
-    return ["isTurned": isTurned]
   }
 
   /// Closes what a test left open. Each of them spoils the next test: VoiceOver, the App Store's sheet, and its message after a

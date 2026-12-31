@@ -14,7 +14,8 @@ struct Home: View {
   @State private var isPaywallOpen = false
   @State private var link = "none"
   @State private var timesInBackground = 0
-  @State private var isSideways = false
+  @State private var isWide = false
+  @State private var held = UIDeviceOrientation.unknown
 
   var body: some View {
     List {
@@ -24,7 +25,8 @@ struct Home: View {
       Text(isLarge ? "Large" : "Small").onTapGesture(count: 2) { isLarge.toggle() }.accessibilityIdentifier("home.size")
       Section("The app's surroundings") {
         Fact("Appearance", scheme == .dark ? "dark" : "light", id: "home.appearance")
-        Fact("Held", isSideways ? "sideways" : "upright", id: "home.held")
+        Fact("Held", held.name, id: "home.held")
+        Fact("Window", isWide ? "wide" : "high", id: "home.window")
         Fact("Language", Locale.preferredLanguages.first ?? "", id: "home.language")
         Fact("Region", Locale.current.region?.identifier ?? "", id: "home.region")
         Fact("Microphone", microphone, id: "home.microphone")
@@ -37,8 +39,13 @@ struct Home: View {
     }
     .background {
       // The whole window, whose size the keyboard and the list do not change.
-      Color.clear.ignoresSafeArea().onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isSideways = $0 }
+      Color.clear.ignoresSafeArea().onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isWide = $0 }
     }
+    .onAppear {
+      UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+      held = UIDevice.current.orientation
+    }
+    .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in held = UIDevice.current.orientation }
     .onOpenURL { link = $0.absoluteString }
     .onChange(of: phase) { _, now in if now == .background { timesInBackground += 1 } }
     .sheet(isPresented: $isPaywallOpen) { Paywall(isOpen: $isPaywallOpen) }
@@ -59,6 +66,21 @@ struct Home: View {
     case .granted: "granted"
     case .denied: "denied"
     default: "not asked"
+    }
+  }
+}
+
+extension UIDeviceOrientation {
+  /// As the tests call it.
+  fileprivate var name: String {
+    switch self {
+    case .portrait: "portrait"
+    case .portraitUpsideDown: "portraitUpsideDown"
+    case .landscapeLeft: "landscapeLeft"
+    case .landscapeRight: "landscapeRight"
+    case .faceUp: "faceUp"
+    case .faceDown: "faceDown"
+    default: "unknown"
     }
   }
 }

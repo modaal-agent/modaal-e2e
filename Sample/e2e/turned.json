@@ -1,0 +1,13 @@
+{
+  "schema": "e2e/1.1",
+  "title": "The app turns with the device, and a touch finds its element each time",
+  "steps": [
+    { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
+    { "do": "use", "steps": "turn", "with": { "way": "landscapeLeft", "size": "Large" } },
+    { "do": "use", "steps": "is-sideways" },
+    { "do": "use", "steps": "turn", "with": { "way": "landscapeRight", "size": "Small" } },
+    { "do": "use", "steps": "is-sideways" },
+    { "do": "use", "steps": "turn", "with": { "way": "portrait", "size": "Large" } },
+    { "do": "use", "steps": "is-upright" }
+  ]
+}

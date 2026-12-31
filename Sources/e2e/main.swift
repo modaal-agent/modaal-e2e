@@ -25,6 +25,9 @@ let usage = """
     --packages <folder>       a folder of package checkouts, for tests that come with a package.
                               Left out: those of the build that made --app
     --package <name>=<folder> one package
+    --pose closed|halfOpen|open
+                              how far an iPhone Duo is open when a test starts that does not say it.
+                              Left out: closed, and with --attach as it is
     --json                    for a program: `check` as one object, `run` as one event per line
 
   check:
@@ -60,13 +63,14 @@ nonisolated(unsafe) var stopSignal: Int32 = 0
 func check(_ words: [String]) throws -> Int32 {
   let arguments = try Arguments(words, flags: ["--json"], values: Arguments.ofTests + ["--device"])
   guard let device = Device(rawValue: arguments.value("--device") ?? "iphone") else { throw Arguments.Misuse(text: "--device is iphone or ipad") }
-  let (folder, tests) = try arguments.tests(for: device)
+  let (folder, tests) = try arguments.tests(for: device, arguments.pose(folds: device == .iphone))
   if arguments.has("--json") { print(Listing.json(folder, tests).text()) } else { Printer.print(tests, of: folder, withSteps: !arguments.words.isEmpty) }
   return (folder.findings + tests.flatMap(\.findings)).contains { $0.severity == .error } ? 1 : 0
 }
 
 func run(_ words: [String]) throws -> Int32 {
-  let arguments = try Arguments(words, flags: ["--json"], values: Arguments.ofTests + ["--attach", "--udid", "--out", "--pictures", "--cache"])
+  let own = ["--attach", "--udid", "--out", "--pictures", "--cache"]
+  let arguments = try Arguments(words, flags: ["--json"], values: Arguments.ofTests + own)
   guard let udid = arguments.value("--udid") else { throw Arguments.Misuse(text: "name a booted simulator with --udid: xcrun simctl list devices booted") }
   let subject: Run.Subject
   switch (arguments.path("--app"), arguments.value("--attach")) {
@@ -76,7 +80,7 @@ func run(_ words: [String]) throws -> Int32 {
   }
   guard let pictures = Run.Pictures(rawValue: arguments.value("--pictures") ?? "png") else { throw Arguments.Misuse(text: "--pictures is png or jpeg") }
   let xcode = try Xcode(), simulator = try Simulator(udid, simctl: xcode.simctl)
-  let (folder, tests) = try arguments.tests(for: simulator.device)
+  let pose = try arguments.pose(folds: simulator.folds), (folder, tests) = try arguments.tests(for: simulator.device, pose)
   if let finding = folder.findings.first(where: { $0.severity == .error }) { throw Refusal("\(finding.file.path) \(finding.pointer): \(finding.text)") }
   if tests.isEmpty { throw Refusal("there are no tests in \(folder.url.path)") }
 
@@ -90,7 +94,9 @@ func run(_ words: [String]) throws -> Int32 {
     }
   }
   defer { rmdir(out.path) }  // When it is empty: nothing could start.
-  let results = try Run(subject, on: simulator, xcode: xcode, out: out, cache: cache, pictures: pictures, isStopped: { stopSignal != 0 }) { event in
+  let results = try Run(
+    subject, on: simulator, xcode: xcode, out: out, cache: cache, pictures: pictures, pose: pose, isStopped: { stopSignal != 0 }
+  ) { event in
     if isJSON { print(event.line) } else { printer.print(event, out: out) }
   }.perform(tests, of: folder.url, command: version)
   return stopSignal != 0 ? 128 + stopSignal : results.hasPassed ? 0 : 1

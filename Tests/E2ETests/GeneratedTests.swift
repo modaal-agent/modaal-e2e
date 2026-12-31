@@ -7,14 +7,16 @@ import Testing
 @testable import E2EFormat
 
 @Suite struct GeneratedTests {
-  @Test func theSchemaIsTheOneOfTheVerbs() throws { try Golden.compare(Schema.json.text(indented: true) + "\n", with: "Schema/e2e-1.0.schema.json") }
+  @Test func theSchemaIsTheOneOfTheVerbs() throws { try Golden.compare(Schema.json.text(indented: true) + "\n", with: "Schema/e2e-1.1.schema.json") }
 
   @Test func theReferenceIsTheOneOfTheVerbs() throws { try Golden.compare(Reference.markdown, with: "docs/reference.md") }
 
   @Test func verbsHaveNamesOfTheirOwn() { #expect(Set(Verb.all.map(\.name)).count == Verb.all.count) }
 
-  @Test(arguments: ["e2e", "failing"], Device.allCases) func theSampleHasNothingWrong(_ folder: String, _ device: Device) {
-    let folder = TestFolder(repository.appending(path: "Sample/\(folder)"), device: device)
+  @Test(arguments: ["e2e", "failing"], [(Device.iphone, Pose.closed), (.iphone, .open), (.ipad, .closed)]) func theSampleHasNothingWrong(
+    _ folder: String, _ kind: (device: Device, pose: Pose)
+  ) {
+    let folder = TestFolder(repository.appending(path: "Sample/\(folder)"), device: kind.device, pose: kind.pose)
     #expect(folder.findings.isEmpty)
     #expect(!folder.tests.isEmpty)
     for test in folder.tests { #expect(test.findings.filter { $0.severity > .note }.isEmpty, "\(test.id)") }

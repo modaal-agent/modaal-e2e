@@ -23,6 +23,7 @@ person does, checks what it shows, and keeps the pictures and the log of each te
   Xcode, and the runner finds your app by its bundle id.
 - **SwiftUI, UIKit and SpriteKit.** A test finds what VoiceOver finds, by its accessibility identifier or its label. A drawing
   without an element is touched at its place in the window.
+- **Every way to hold the device.** A test turns it, opens and closes an iPhone Duo, and runs on both of its screens.
 - **Purchases.** A test can have an App Store of its own, made from your `.storekit` file: free weeks, renewals, refunds, Ask to
   Buy, and an App Store that does not answer.
 - **VoiceOver.** A test can compare what VoiceOver reads on a screen, element by element.
@@ -32,7 +33,7 @@ person does, checks what it shows, and keeps the pictures and the log of each te
 ## What you need
 
 A Mac with Xcode 27 and a simulator with iOS 27. With Xcode 26.6 and iOS 26.5 the touches and the checks work; the steps
-`store.…` and `voiceOver.…` do not.
+`store.…` and `voiceOver.…` do not. A test that folds an iPhone Duo needs Xcode 27.3 and iOS 27.3.
 
 ## Install
 
@@ -133,8 +134,9 @@ of `e2e`; `download/0.1.2` in place of `latest/download` stays with one version.
 | | |
 | --- | --- |
 | [docs/format.md](docs/format.md) | how to write tests |
+| [docs/duo.md](docs/duo.md) | a run on an iPhone Duo, closed and open |
 | [docs/reference.md](docs/reference.md) | every key and every step; `e2e reference` prints it |
-| [Schema/e2e-1.0.schema.json](Schema/e2e-1.0.schema.json) | the JSON schema of the files, for an editor; `e2e schema` prints it |
+| [Schema/e2e-1.1.schema.json](Schema/e2e-1.1.schema.json) | the JSON schema of the files, for an editor; `e2e schema` prints it |
 | [docs/results.md](docs/results.md) | what a run and a check give to another program |
 | [docs/line.md](docs/line.md) | what the command and its runner say to each other |
 | [CHANGELOG.md](CHANGELOG.md) | what each version changes |

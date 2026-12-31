@@ -4,8 +4,7 @@
   "launch": { "orientation": "landscape" },
   "steps": [
     { "do": "use", "steps": "sign-in", "with": { "name": "Ann" } },
-    { "do": "scrollTo", "on": { "id": "home.held" } },
-    { "do": "expect", "on": { "id": "home.held" }, "value": "sideways" },
+    { "do": "use", "steps": "is-sideways" },
     { "do": "scrollTo", "on": { "id": "home.row.45" }, "from": { "at": [0.9, 0.7] } },
     { "do": "tap", "on": { "id": "home.row.45" } },
     { "do": "screenshot", "name": "Row 45" }

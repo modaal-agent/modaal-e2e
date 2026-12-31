@@ -37,7 +37,8 @@ import Testing
         try scratch.write(text, to: "app/e2e/example-\(index).json")
       } else {
         try scratch.write(
-          #"{"schema": "e2e/1.0", "title": "Steps", "store": {"config": "../Shop.storekit"}, "steps": [\#(text)]}"#, to: "app/e2e/example-\(index).json")
+          #"{"schema": "\#(Form.versionName)", "title": "Steps", "store": {"config": "../Shop.storekit"}, "steps": [\#(text)]}"#,
+          to: "app/e2e/example-\(index).json")
       }
     }
     for folder in folders {

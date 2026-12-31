@@ -15,9 +15,11 @@ public enum Reference {
 
   public static var markdown: String {
     var text = """
-      # Reference of e2e/\(Form.version.major).\(Form.version.minor)
+      # Reference of \(Form.versionName)
 
       `e2e reference` prints this page. [The guide](format.md) shows how the parts work together.
+
+      A file names the format's version as its `schema`. These words came with `e2e/1.1`: \(words(since: 1)).
 
       """
     for (title, form) in [
@@ -39,6 +41,10 @@ public enum Reference {
       }
     }
     return text
+  }
+
+  private static func words(since minor: Int) -> String {
+    Form.since.filter { $0.value == minor }.keys.sorted().map { "`\($0)`" }.joined(separator: ", ")
   }
 
   private static func title(_ driver: Verb.Driver) -> String {
@@ -76,6 +82,7 @@ public enum Reference {
     case .url: "address"
     case .seconds: "seconds"
     case .days: "days"
+    case .degrees: "degrees, 0 to 180"
     case .choice(let choices): choices.map { "`\($0)`" }.joined(separator: ", ")
     case .number(let choices): choices.map(String.init).joined(separator: ", ")
     case .pattern: "regular expression"

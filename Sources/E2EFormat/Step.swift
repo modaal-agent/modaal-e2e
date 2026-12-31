@@ -30,6 +30,9 @@ public struct Step: Sendable {
   /// Seconds the step waits.
   public var timeout: Double { fields["timeout"]?.number ?? (isOutside ? Verb.longTimeout : verb.timeout) }
 
+  /// The angle that a `fold` gives the hinge, in degrees.
+  public var angle: Double? { verb.name == "fold" ? fields["angle"]?.number ?? Pose(rawValue: text("to"))?.angle : nil }
+
   // MARK: Words for the sentences
 
   func has(_ key: String) -> Bool { fields[key] != nil }

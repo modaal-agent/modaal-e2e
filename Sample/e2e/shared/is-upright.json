@@ -1,0 +1,8 @@
+{
+  "schema": "e2e/1.0",
+  "title": "The app stands upright: its window is higher than wide",
+  "steps": [
+    { "do": "scrollTo", "on": { "id": "home.window" } },
+    { "do": "expect", "on": { "id": "home.window" }, "value": "high" }
+  ]
+}

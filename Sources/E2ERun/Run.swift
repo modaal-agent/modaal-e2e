@@ -20,6 +20,8 @@ public final class Run {
   private let lock: Lock
   private let session: Session
   private let scratch: URL
+  /// How far an iPhone Duo is open when a test starts that does not say it.
+  private let pose: Pose?
   private let isStopped: () -> Bool
   private let report: (Event) -> Void
 
@@ -30,13 +32,14 @@ public final class Run {
     var ending: String { self == .png ? "png" : "jpg" }
   }
 
-  /// `isStopped` is asked 10 times a second while the run waits.
+  /// Without a `pose` an iPhone Duo is closed when a test starts, and stays as it is for an app that runs already. `isStopped` is asked 10
+  /// times a second while the run waits.
   public init(
-    _ subject: Subject, on simulator: Simulator, xcode: Xcode, out: URL, cache: URL, pictures: Pictures = .png, isStopped: @escaping () -> Bool,
-    report: @escaping (Event) -> Void
+    _ subject: Subject, on simulator: Simulator, xcode: Xcode, out: URL, cache: URL, pictures: Pictures = .png, pose: Pose? = nil,
+    isStopped: @escaping () -> Bool, report: @escaping (Event) -> Void
   ) throws {
     let files = FileManager.default
-    (self.simulator, self.out, self.isStopped, self.report) = (simulator, out, isStopped, report)
+    (self.simulator, self.out, self.pose, self.isStopped, self.report) = (simulator, out, pose, isStopped, report)
     simulator.isStopped = isStopped
     let lock = try Lock(simulator.lock, of: simulator.name, isStopped)
     self.lock = lock
@@ -72,7 +75,7 @@ public final class Run {
         lock.note(program.pid)
         return program
       }
-      report(.ready(simulator.place, seconds: began.passed.rounded(to: 1)))
+      report(.ready(simulator.place(pose ?? (isAttached ? runner.pose : .closed)), seconds: began.passed.rounded(to: 1)))
       return runner
     }
   }
@@ -91,11 +94,12 @@ public final class Run {
   public func perform(_ tests: [Test], of folder: URL, command: String) throws -> Results {
     let began = ContinuousClock.now
     var results = Results(
-      command: command, app: app.bundle, version: app.version, folder: folder.path, simulator: simulator.place, began: Date())
+      command: command, app: app.bundle, version: app.version, folder: folder.path, simulator: simulator.place(start()), began: Date())
     defer { try? FileManager.default.removeItem(at: scratch) }
     try results.write(to: out)
     if tests.contains(where: { obstacle($0) == nil }) {
       do { try session.start() } catch { if !isStopped() { throw error } }
+      results.simulator = simulator.place(start())
     }
     for test in tests {
       results.tests.append(perform(test))
@@ -110,14 +114,20 @@ public final class Run {
     return results
   }
 
+  /// How far an iPhone Duo is open when a test starts. An app that ran before the run keeps the pose that the runner found, unless the run
+  /// names one.
+  private func start(_ test: Test? = nil) -> Pose? { isAttached ? pose ?? session.found : test?.pose ?? pose ?? .closed }
+
   /// Why a test is not run at all.
   private func obstacle(_ test: Test) -> (Results.State, String)? {
     if let device = test.device, device != simulator.device { return (.skipped, "for \(device.title) only") }
+    if test.folds, !simulator.folds { return (.skipped, "for iPhone Duo only") }
     if let error = test.findings.first(where: { $0.severity == .error }) {
       return (.invalid, "\(error.file.lastPathComponent) \(error.pointer): \(error.text)")
     }
     if !test.isFresh, !isAttached { return (.skipped, "for --attach only: it goes on with the app as it runs") }
     if test.store != nil, isAttached { return (.skipped, "for --app only: its store begins before the app's launch") }
+    if test.isForCover, simulator.folds, let pose = start(test), pose != .closed { return (.skipped, Test.coverOnly) }
     return nil
   }
 
@@ -141,7 +151,7 @@ public final class Run {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     report(.began(test))
     do {
-      try session.begin(test, folder: folder)
+      try session.begin(test, folder: folder, pose: isAttached ? pose : start(test))
       for (index, step) in test.steps.enumerated() {
         let began = ContinuousClock.now
         var row = Results.Step(
@@ -219,7 +229,9 @@ private final class Lock {
 }
 
 extension Simulator {
-  var place: Results.Place { Results.Place(udid: udid, name: name, model: model, system: system, device: device) }
+  func place(_ pose: Pose?) -> Results.Place {
+    Results.Place(udid: udid, name: name, model: model, system: system, device: device, pose: folds ? pose : nil)
+  }
 }
 
 extension Double {

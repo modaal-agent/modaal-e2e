@@ -6,7 +6,7 @@
       "properties" : {
         "launch" : {
           "$ref" : "#/$defs/launch",
-          "description" : "For every test."
+          "description" : "For every test. Without a `pose`: `--pose` is for a whole run."
         },
         "store" : {
           "$ref" : "#/$defs/store",
@@ -86,7 +86,10 @@
             {
               "enum" : [
                 "portrait",
-                "landscape"
+                "landscape",
+                "landscapeLeft",
+                "landscapeRight",
+                "portraitUpsideDown"
               ]
             },
             {
@@ -94,7 +97,7 @@
               "type" : "string"
             }
           ],
-          "description" : "How the device is held. Left out: `portrait`, and `landscape` for an app that allows nothing else on the device."
+          "description" : "How the device is held. `landscape` is `landscapeLeft`. Left out: `portrait`, or `landscape` for an app that allows nothing else on the device; an iPhone Duo that is not closed is held `portrait` for this app too."
         },
         "permissions" : {
           "additionalProperties" : {
@@ -123,6 +126,22 @@
             ]
           },
           "type" : "object"
+        },
+        "pose" : {
+          "anyOf" : [
+            {
+              "enum" : [
+                "closed",
+                "halfOpen",
+                "open"
+              ]
+            },
+            {
+              "pattern" : "\\$\\{[^}]+\\}",
+              "type" : "string"
+            }
+          ],
+          "description" : "How far an iPhone Duo is open. A test with a `pose` is skipped on a device that does not fold. Left out: the run's `--pose`."
         },
         "region" : {
           "description" : "The region for prices, dates and numbers, such as `DE`. Left out: `US`, also for a language such as `pt-BR`.",
@@ -231,7 +250,7 @@
           "type" : "array"
         },
         "schema" : {
-          "description" : "`e2e/1.0`.",
+          "description" : "The first version of the format that has all of the file: `e2e/1.0` or `e2e/1.1`.",
           "pattern" : "^e2e/\\d+\\.\\d+$",
           "type" : "string"
         },
@@ -257,7 +276,7 @@
           "type" : "string"
         },
         "schema" : {
-          "description" : "`e2e/1.0`.",
+          "description" : "The first version of the format that has all of the file: `e2e/1.0` or `e2e/1.1`.",
           "pattern" : "^e2e/\\d+\\.\\d+$",
           "type" : "string"
         },
@@ -545,7 +564,7 @@
             },
             "from" : {
               "$ref" : "#/$defs/place",
-              "description" : "Where the finger goes down, for a list whose rows keep a drag for themselves. Left out: the middle of the window."
+              "description" : "The lower end of the finger's way, up or down, for a list whose rows keep a drag for themselves. Left out: the way lies around the middle of the window."
             },
             "note" : {
               "description" : "Shown in place of the step's own sentence.",
@@ -637,7 +656,12 @@
                 {
                   "enum" : [
                     "portrait",
-                    "landscape"
+                    "landscape",
+                    "landscapeLeft",
+                    "landscapeRight",
+                    "portraitUpsideDown",
+                    "faceUp",
+                    "faceDown"
                   ]
                 },
                 {
@@ -645,12 +669,72 @@
                   "type" : "string"
                 }
               ],
-              "description" : "How it is held from here on."
+              "description" : "How it is held from here on. `landscapeLeft`, or `landscape`, has the top of the device on the left. `faceUp` lays it on its back, and `faceDown` on its screen."
             }
           },
           "required" : [
             "do",
             "to"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "description" : "Opens or closes an iPhone Duo. A test with this step is skipped on a device that does not fold, unless the step is `optional`.",
+          "oneOf" : [
+            {
+              "required" : [
+                "to"
+              ]
+            },
+            {
+              "required" : [
+                "angle"
+              ]
+            }
+          ],
+          "properties" : {
+            "angle" : {
+              "description" : "The hinge's angle, in place of `to`. Which screen is lit then depends on the angle before, and the step does not compare it.",
+              "maximum" : 180,
+              "minimum" : 0,
+              "type" : "number"
+            },
+            "do" : {
+              "const" : "fold"
+            },
+            "note" : {
+              "description" : "Shown in place of the step's own sentence.",
+              "type" : "string"
+            },
+            "optional" : {
+              "description" : "`true`: the test goes on when the step fails.",
+              "type" : "boolean"
+            },
+            "timeout" : {
+              "description" : "How long the step waits for what it needs.",
+              "exclusiveMinimum" : 0,
+              "type" : "number"
+            },
+            "to" : {
+              "anyOf" : [
+                {
+                  "enum" : [
+                    "closed",
+                    "halfOpen",
+                    "open"
+                  ]
+                },
+                {
+                  "pattern" : "\\$\\{[^}]+\\}",
+                  "type" : "string"
+                }
+              ],
+              "description" : "`closed` is 0°, `halfOpen` 90° and `open` 180°. The step waits until the app is on the cover screen, or for the other two on the inner screen."
+            }
+          },
+          "required" : [
+            "do"
           ],
           "type" : "object"
         },
@@ -1628,7 +1712,7 @@
           "description" : "How the app starts."
         },
         "schema" : {
-          "description" : "`e2e/1.0`.",
+          "description" : "The first version of the format that has all of the file: `e2e/1.0` or `e2e/1.1`.",
           "pattern" : "^e2e/\\d+\\.\\d+$",
           "type" : "string"
         },
@@ -1689,5 +1773,5 @@
     }
   ],
   "description" : "A test, a file of shared steps, or the settings of a folder of tests.",
-  "title" : "e2e/1.0: end-to-end tests of an app"
+  "title" : "e2e/1.1: end-to-end tests of an app"
 }

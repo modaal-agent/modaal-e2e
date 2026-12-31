@@ -70,7 +70,10 @@ public struct Verb: Sendable {
         .may(
           "direction", .choice(["up", "down"]),
           "The way the finger goes while the element is not in the list yet: `up` looks below, `down` above. Left out: `up`."),
-        .may("from", .place, "Where the finger goes down, for a list whose rows keep a drag for themselves. Left out: the middle of the window."),
+        .may(
+          "from", .place,
+          "The lower end of the finger's way, up or down, for a list whose rows keep a drag for themselves. Left out: the way lies around the middle of the window."
+        ),
       ], timeout: longTimeout
     ) { "Scroll to \($0.on)" },
     Verb(
@@ -83,8 +86,29 @@ public struct Verb: Sendable {
     ) { step in "Drag \(step.on) to \(step.place("to"))" + (step.number("hold").map { ", and hold it there for \($0) s" } ?? "") },
     Verb(
       "rotate", .ui, "Turns the device. A warning in the results says when the app did not turn with it.",
-      [.needs("to", .choice(["portrait", "landscape"]), "How it is held from here on.")]
-    ) { "Hold the device \($0.text("to") == "landscape" ? "sideways" : "upright")" },
+      [
+        .needs(
+          "to", .choice(Form.orientations),
+          "How it is held from here on. `landscapeLeft`, or `landscape`, has the top of the device on the left. `faceUp` lays it on its back, and `faceDown` on its screen."
+        )
+      ]
+    ) { held[$0.text("to")] ?? "" },
+    Verb(
+      "fold", .ui, "Opens or closes an iPhone Duo. A test with this step is skipped on a device that does not fold, unless the step is `optional`.",
+      [
+        .may(
+          "to", .choice(Pose.allCases.map(\.rawValue)),
+          "`closed` is 0°, `halfOpen` 90° and `open` 180°. The step waits until the app is on the cover screen, or for the other two on the inner screen."),
+        .may("angle", .degrees, "The hinge's angle, in place of `to`. Which screen is lit then depends on the angle before, and the step does not compare it."),
+      ], oneOf: [["to", "angle"]]
+    ) { step in
+      switch Pose(rawValue: step.text("to")) {
+      case .closed: "Close the device"
+      case .halfOpen: "Open the device half way"
+      case .open: "Open the device"
+      case nil: "Fold the device to \(step.number("angle") ?? "")°"
+      }
+    },
 
     // MARK: Checks
 
@@ -221,6 +245,11 @@ public struct Verb: Sendable {
     },
   ]
 
+  private static let held = [
+    "portrait": "Hold the device upright", "landscape": "Hold the device sideways", "landscapeLeft": "Hold the device sideways, its top to the left",
+    "landscapeRight": "Hold the device sideways, its top to the right", "portraitUpsideDown": "Hold the device upside down",
+    "faceUp": "Lay the device on its back", "faceDown": "Lay the device on its screen",
+  ]
   private static let on = Field.needs("on", .place, "The element, a point of the window, or a point of an element.")
   private static let field = Field.needs("on", .element, "The field.")
   private static let product = Field.needs("product", .product, "The product's id.")

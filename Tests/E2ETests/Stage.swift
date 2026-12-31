@@ -61,7 +61,7 @@ final class Stage: Sendable {
 
   /// A test with these steps, in the folder of the tests.
   func test(_ id: String, _ steps: [JSON], _ keys: [String: JSON] = [:]) throws {
-    let test: [String: JSON] = ["schema": "e2e/1.0", "title": .string("The test \(id)"), "steps": .array(steps)]
+    let test: [String: JSON] = ["schema": "e2e/1.1", "title": .string("The test \(id)"), "steps": .array(steps)]
     try write(JSON.object(test.merging(keys) { $1 }).text(), to: "e2e/\(id).json")
   }
 
@@ -70,21 +70,22 @@ final class Stage: Sendable {
   var simulator: Simulator { get throws { try Simulator(Stage.udid, simctl: xcode.simctl) } }
 
   func run(
-    _ subject: Run.Subject? = nil, cache: String = "cache", pictures: Run.Pictures = .png, isStopped: @escaping () -> Bool = { false },
-    report: @escaping (Event) -> Void = { _ in }
+    _ subject: Run.Subject? = nil, cache: String = "cache", pictures: Run.Pictures = .png, pose: Pose? = nil,
+    isStopped: @escaping () -> Bool = { false }, report: @escaping (Event) -> Void = { _ in }
   ) throws -> Run {
     try Run(
-      subject ?? .app(app), on: simulator, xcode: xcode, out: out, cache: root.appending(path: cache), pictures: pictures, isStopped: isStopped,
-      report: report)
+      subject ?? .app(app), on: simulator, xcode: xcode, out: out, cache: root.appending(path: cache), pictures: pictures, pose: pose,
+      isStopped: isStopped, report: report)
   }
 
   /// Runs the folder's tests in the order of their names.
   @discardableResult func perform(
-    _ subject: Run.Subject? = nil, pictures: Run.Pictures = .png, isStopped: @escaping () -> Bool = { false }, report: @escaping (Event) -> Void = { _ in }
+    _ subject: Run.Subject? = nil, pictures: Run.Pictures = .png, pose: Pose? = nil,
+    isStopped: @escaping () -> Bool = { false }, report: @escaping (Event) -> Void = { _ in }
   ) throws -> (results: Results, events: [Event]) {
     var events: [Event] = []
-    let folder = TestFolder(root.appending(path: "e2e"), device: try simulator.device)
-    let run = try run(subject, pictures: pictures, isStopped: isStopped) {
+    let folder = TestFolder(root.appending(path: "e2e"), device: try simulator.device, pose: pose ?? .closed)
+    let run = try run(subject, pictures: pictures, pose: pose, isStopped: isStopped) {
       events.append($0)
       report($0)
     }

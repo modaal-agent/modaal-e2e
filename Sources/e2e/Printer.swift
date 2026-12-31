@@ -27,7 +27,7 @@ struct Printer {
   static func print(_ tests: [Test], of folder: TestFolder, withSteps: Bool) {
     let width = tests.map(\.id.count).max() ?? 0
     for test in tests {
-      let device = test.device.map { "  (\($0.title) only)" } ?? ""
+      let device = test.folds ? "  (iPhone Duo only)" : test.device.map { "  (\($0.title) only)" } ?? ""
       Swift.print("\(test.id.padding(toLength: width, withPad: " ", startingAt: 0))  \(test.title)\(gray(device))")
       if withSteps {
         print(steps: test.steps)
@@ -66,7 +66,9 @@ struct Printer {
   mutating func print(_ event: Event, out: URL) {
     switch event {
     case .building: Swift.print("Building the runner for this Xcode …")
-    case .ready(let simulator, let seconds): Swift.print(Printer.gray("\(simulator.name), \(simulator.system): ready after \(seconds.plain) s"))
+    case .ready(let simulator, let seconds):
+      let pose = switch simulator.pose { case .open: ", open"; case .halfOpen: ", half open"; case .closed, nil: "" }
+      Swift.print(Printer.gray("\(simulator.name), \(simulator.system)\(pose): ready after \(seconds.plain) s"))
     case .began(let test):
       group = nil
       Swift.print("\n\(test.id): \(test.title)")
