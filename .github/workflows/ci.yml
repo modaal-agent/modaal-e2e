@@ -83,6 +83,9 @@ jobs:
           echo "udid=$udid" >> "$GITHUB_ENV"
       - run: scripts/sample.sh "$udid" --pose closed
       - run: scripts/sample.sh "$udid" --pose open
+      # SpringBoard changes the screens.
+      - if: failure()
+        run: xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate 'process == "SpringBoard"' > .build/e2e/springboard.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
